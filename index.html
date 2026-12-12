@@ -1,145 +1,139 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Indore Region Dashboard</title>
-
-<style>
-body {
-  font-family: Arial, sans-serif;
-  margin: 0;
-  background: #f1f5f9;
-}
-header {
-  background: #123b66;
-  color: white;
-  padding: 22px;
-  text-align: center;
-}
-nav {
-  background: white;
-  padding: 12px;
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-button {
-  padding: 12px 22px;
-  border: none;
-  border-radius: 6px;
-  background: #123b66;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-}
-button:hover {
-  background: #2875b9;
-}
-main {
-  padding: 20px;
-}
-.card {
-  background: white;
-  padding: 22px;
-  margin-bottom: 15px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px #ddd;
-}
-iframe {
-  width: 100%;
-  height: 700px;
-  border: 0;
-  background: white;
-}
-.hidden {
-  display: none;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a43">
+  <title>Indore Region | Business Monitoring Dashboard</title>
+  <style>
+    :root {
+      --navy:#102a43; --blue:#1769aa; --blue2:#eaf3fb; --teal:#0f766e;
+      --ink:#172b4d; --muted:#62748a; --bg:#f3f6fa; --line:#e3eaf2;
+      --white:#fff; --shadow:0 12px 32px rgba(16,42,67,.08);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+    .hero { color:#fff; padding:30px clamp(18px,4vw,54px) 26px; background:linear-gradient(120deg,#102a43,#1769aa 68%,#168a8a); }
+    .hero-inner { max-width:1500px; margin:auto; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; }
+    .eyebrow { text-transform:uppercase; letter-spacing:2px; font-size:11px; font-weight:700; opacity:.8; }
+    h1 { margin:8px 0 5px; font-size:clamp(25px,4vw,38px); }
+    .subtitle { margin:0; opacity:.88; }
+    .live { border:1px solid #ffffff55; background:#ffffff18; padding:10px 14px; border-radius:999px; font-size:13px; }
+    .wrap { max-width:1500px; margin:auto; padding:22px clamp(14px,3vw,38px) 40px; }
+    .nav { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; }
+    .tab { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:11px; padding:12px 17px; cursor:pointer; font-weight:700; transition:.2s; }
+    .tab:hover { border-color:#9ab9d5; transform:translateY(-1px); }
+    .tab.active { background:var(--navy); color:#fff; border-color:var(--navy); box-shadow:0 5px 14px #102a4325; }
+    .panel { display:none; } .panel.active { display:block; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap; margin:8px 0 16px; }
+    h2 { margin:0 0 5px; font-size:23px; } .hint { color:var(--muted); margin:0; font-size:14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:15px; }
+    .card { background:var(--white); border:1px solid var(--line); border-radius:16px; padding:20px; box-shadow:var(--shadow); }
+    .card .icon { width:42px; height:42px; display:grid; place-items:center; border-radius:12px; background:var(--blue2); color:var(--blue); font-size:21px; margin-bottom:14px; }
+    .card h3 { margin:0 0 7px; font-size:17px; } .card p { color:var(--muted); margin:0 0 16px; line-height:1.5; font-size:13px; }
+    .open-btn,.external { display:inline-flex; align-items:center; gap:7px; background:var(--blue); color:#fff; text-decoration:none; border:0; border-radius:9px; padding:10px 13px; font-weight:700; cursor:pointer; font-size:13px; }
+    .open-btn:hover,.external:hover { background:#10558d; }
+    .sheet-box { background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }
+    .sheet-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:15px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+    .sheet-title { font-weight:800; } .sheet-note { color:var(--muted); font-size:12px; margin-top:4px; }
+    iframe { display:block; width:100%; height: min(76vh,850px); min-height:570px; border:0; background:#fff; }
+    .notice { background:#fff8e6; border:1px solid #f3dfaa; color:#765b18; padding:12px 14px; border-radius:10px; font-size:13px; margin:0 0 15px; line-height:1.5; }
+    footer { color:var(--muted); text-align:center; font-size:12px; padding:22px 10px 4px; }
+    @media(max-width:600px) { .tab { flex:1 1 100%; text-align:left; } iframe { min-height:520px; height:70vh; } .sheet-toolbar .external { width:100%; justify-content:center; } }
+  </style>
 </head>
-
 <body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="eyebrow">Business Monitoring • Regional Office</div>
+        <h1>Indore Region Dashboard</h1>
+        <p class="subtitle">Performance, verification and business reports in one place</p>
+      </div>
+      <div class="live">● Dashboard workspace</div>
+    </div>
+  </header>
 
-<header>
-<h1>INDORE REGION</h1>
-<h2>Business Monitoring Dashboard</h2>
-<p>Department of Posts</p>
-</header>
+  <main class="wrap">
+    <nav class="nav" aria-label="Dashboard sections">
+      <button class="tab active" data-panel="overview" onclick="showPanel('overview', this)">⌂ &nbsp; Overview</button>
+      <button class="tab" data-panel="pmegp" onclick="showPanel('pmegp', this)">✓ &nbsp; PMEGP Verification</button>
+      <button class="tab" data-panel="bank" onclick="showPanel('bank', this)">▤ &nbsp; Bank / NBFC Reports</button>
+    </nav>
 
-<nav>
-<button onclick="showTab('overview')">Overview</button>
-<button onclick="showTab('pmegp')">PMEGP Verification</button>
-</nav>
+    <section id="overview" class="panel active">
+      <div class="section-head">
+        <div><h2>Dashboard Overview</h2><p class="hint">Choose a report to open its linked Google Spreadsheet tab.</p></div>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="icon">✓</div><h3>PMEGP Verification</h3>
+          <p>Application verification progress, pending cases and division-wise reporting.</p>
+          <button class="open-btn" onclick="showPanel('pmegp')">Open PMEGP report →</button>
+        </article>
+        <article class="card">
+          <div class="icon">▤</div><h3>Bank / NBFC Reports</h3>
+          <p>Daily bank and NBFC contact reporting and follow-up information.</p>
+          <button class="open-btn" onclick="showPanel('bank')">Open Bank / NBFC report →</button>
+        </article>
+        <article class="card">
+          <div class="icon">▥</div><h3>Division-wise Performance</h3>
+          <p>Indore, Dewas, Dhar, Khandwa, Khargone, Mandsaur, Ratlam and Ujjain.</p>
+          <span class="hint">Additional dashboard module</span>
+        </article>
+        <article class="card">
+          <div class="icon">▣</div><h3>Daily Targets & Achievement</h3>
+          <p>Track daily targets, achievements and monthly progress.</p>
+          <span class="hint">Additional dashboard module</span>
+        </article>
+        <article class="card">
+          <div class="icon">▱</div><h3>Parcel Booking & Revenue</h3>
+          <p>Monitor parcel booking activity and revenue performance.</p>
+          <span class="hint">Additional dashboard module</span>
+        </article>
+      </div>
+    </section>
 
-<main>
+    <section id="pmegp" class="panel">
+      <div class="section-head">
+        <div><h2>PMEGP Verification Report</h2><p class="hint">Connected to the corrected PMEGP spreadsheet and tab.</p></div>
+      </div>
+      <div class="notice">If the sheet does not appear, sign in to the Google account that has permission to view it. The spreadsheet's sharing permissions remain controlled by Google.</div>
+      <div class="sheet-box">
+        <div class="sheet-toolbar">
+          <div><div class="sheet-title">PMEGP – Google Sheet</div><div class="sheet-note">Spreadsheet ending: ...YAji6vo • Tab ID: 1550468671</div></div>
+          <a class="external" href="https://docs.google.com/spreadsheets/d/1GNszfLa8SGOx6pr8hAVz-QBakZwBRSnIZNMMYAji6vo/edit?gid=1550468671#gid=1550468671" target="_blank" rel="noopener">Open in Google Sheets ↗</a>
+        </div>
+        <iframe title="PMEGP Verification Google Sheet" loading="lazy" src="https://docs.google.com/spreadsheets/d/1GNszfLa8SGOx6pr8hAVz-QBakZwBRSnIZNMMYAji6vo/edit?gid=1550468671&amp;rm=minimal"></iframe>
+      </div>
+    </section>
 
-<section id="overview">
-<h2>Business Monitoring Dashboard</h2>
+    <section id="bank" class="panel">
+      <div class="section-head">
+        <div><h2>Bank / NBFC Daily Contact Report</h2><p class="hint">Existing spreadsheet link retained and assigned to Bank / NBFC.</p></div>
+      </div>
+      <div class="notice">This uses the previous spreadsheet and its existing tab ID (1947284046). If the Bank / NBFC tab has a different gid, replace 1947284046 in both links below with that tab's gid.</div>
+      <div class="sheet-box">
+        <div class="sheet-toolbar">
+          <div><div class="sheet-title">Bank / NBFC – Google Sheet</div><div class="sheet-note">Existing spreadsheet • Tab ID: 1947284046</div></div>
+          <a class="external" href="https://docs.google.com/spreadsheets/d/1_bLRKW_5RiafoC_Iw8pk5qyp4Ze7OPDLPUQ77gZ3vZE/edit?gid=1947284046#gid=1947284046" target="_blank" rel="noopener">Open in Google Sheets ↗</a>
+        </div>
+        <iframe title="Bank and NBFC Google Sheet" loading="lazy" src="https://docs.google.com/spreadsheets/d/1_bLRKW_5RiafoC_Iw8pk5qyp4Ze7OPDLPUQ77gZ3vZE/edit?gid=1947284046&amp;rm=minimal"></iframe>
+      </div>
+    </section>
+    <footer>Indore Region • Business Monitoring Dashboard</footer>
+  </main>
 
-<div class="card">
-<h3>Mail Business</h3>
-<p>Daily Performance</p>
-</div>
-
-<div class="card">
-<h3>Parcel Business</h3>
-<p>Target & Achievement</p>
-</div>
-
-<div class="card">
-<h3>Bank & NBFC</h3>
-<p>Daily Contact Reports</p>
-</div>
-
-<div class="card">
-<h3>ME Business</h3>
-<p>Daily Contact Reports</p>
-</div>
-
-<div class="card">
-<h3>PMEGP</h3>
-<p>Verification Progress</p>
-<button onclick="showTab('pmegp')">
-Open PMEGP Report
-</button>
-</div>
-
-<div class="card">
-<h3>Magazine Post</h3>
-<p>Customer Progress</p>
-</div>
-
-</section>
-
-<section id="pmegp" class="hidden">
-
-<h2>PMEGP Verification Report</h2>
-<p>Google Spreadsheet – PMEGP tab</p>
-
-<iframe
-src="https://docs.google.com/spreadsheets/d/1_bLRKW_5RiafoC_Iw8pk5qyp4Ze7OPDLPUQ77gZ3vZE/edit?gid=1947284046&rm=minimal">
-</iframe>
-
-<p>
-<a href="https://docs.google.com/spreadsheets/d/1_bLRKW_5RiafoC_Iw8pk5qyp4Ze7OPDLPUQ77gZ3vZE/edit?gid=1947284046"
-target="_blank">
-Open PMEGP Google Sheet separately
-</a>
-</p>
-
-</section>
-
-</main>
-
-<script>
-function showTab(tab) {
-  document.getElementById('overview').classList.add('hidden');
-  document.getElementById('pmegp').classList.add('hidden');
-
-  document.getElementById(tab).classList.remove('hidden');
-}
-</script>
-
+  <script>
+    function showPanel(panelId, clickedButton) {
+      document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      const target = document.getElementById(panelId);
+      if (target) target.classList.add('active');
+      const tab = clickedButton || document.querySelector('.tab[data-panel="' + panelId + '"]');
+      if (tab) tab.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
 </body>
 </html>
