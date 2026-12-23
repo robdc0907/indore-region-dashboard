@@ -127,6 +127,9 @@
         <span id="sheet1MatchStat" class="text-[11px] font-semibold text-navy-900 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
           Unit ID Matches: 0
         </span>
+        <button id="copyFormulaBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-bold transition" title="Copy Google Sheets VLOOKUP formula for Column K">
+          <i class="fa-solid fa-code mr-1"></i> Copy VLOOKUP Formula
+        </button>
         <button id="resetSampleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-600 text-[11px] font-bold transition">
           <i class="fa-solid fa-rotate-left mr-1"></i> Reset Demo
         </button>
@@ -614,19 +617,7 @@
       if (n.includes('sehore')) return 'Sehore';
       if (n.includes('betul')) return 'Betul';
       if (n.includes('raisen')) return 'Raisen';
-      // Jabalpur Region
-      if (n.includes('jabalpur') || n.includes('katni') || n.includes('narsinghpur')) return 'Jabalpur';
-      if (n.includes('rewa') || n.includes('sidhi') || n.includes('singrauli')) return 'Rewa';
-      if (n.includes('satna')) return 'Satna';
-      if (n.includes('shahdol') || n.includes('anuppur') || n.includes('umaria')) return 'Shahdol';
-      if (n.includes('balaghat')) return 'Balaghat';
-      if (n.includes('chhindwara')) return 'Chhindwara';
-      if (n.includes('mandla') || n.includes('dindori')) return 'Mandla';
-      if (n.includes('seoni')) return 'Seoni';
-      return null;
-    }
-
-    // Parse Sheet 1 CSV silently in background (Unique Unit ID count mapped via Sheet 2)
+    // Parse Sheet 1 CSV silently in background (VLOOKUP Column K / Sheet 2 Name of Division + Unique Unit ID count)
     function parseSheet1CSV(csvText) {
       const wb = XLSX.read(csvText, { type: 'string' });
       const ws = wb.Sheets[wb.SheetNames[0]];
@@ -641,9 +632,10 @@
       let divIdx = findIdx(['name of division', 'division']);
       const phaseIdx = findIdx(['phase']);
 
-      // Strict column fallbacks: Unit ID = Col A (0), Division/District = Col G (6)
+      // Strict column fallbacks: Unit ID = Col A (0), Division = Col K (10) as primary, else Col G (6)
       if (uidIdx === -1) uidIdx = 0;
-      if (divIdx === -1 && distIdx === -1) divIdx = 6;
+      const colKIdx = 10;
+      const colGIdx = 6;
 
       const seenUnitIds = new Set();
       const parsed = [];
@@ -656,22 +648,33 @@
         if (!rawUid) continue;
 
         const uidUpper = rawUid.toUpperCase();
-        // Deduplicate by Unit ID so each Unit ID is counted exactly once in Target
+        // Deduplicate by Unit ID so each Unit ID is counted exactly once in Division Target
         if (seenUnitIds.has(uidUpper)) continue;
 
-        const rawDist = distIdx !== -1 ? normalizeText(row[distIdx]) : '';
-        const rawDiv = divIdx !== -1 ? String(row[divIdx] || '').trim() : '';
-        const rawDivNorm = normalizeText(rawDiv);
+        // VLOOKUP priority: Sheet 1 Column K (Division) -> Header "Name of Division" -> District -> Column G
+        const rawColK = row[colKIdx] !== undefined ? String(row[colKIdx] || '').trim() : '';
+        const rawDivHeader = divIdx !== -1 ? String(row[divIdx] || '').trim() : '';
+        const rawDist = distIdx !== -1 ? String(row[distIdx] || '').trim() : '';
+        const rawColG = row[colGIdx] !== undefined ? String(row[colGIdx] || '').trim() : '';
 
-        // 1. Strict Sheet 2 District -> Division -> Region lookup first
-        let mapping = SHEET2_DISTRICT_MAP[rawDist] || SHEET2_DISTRICT_MAP[rawDivNorm] || null;
-        let division = mapping ? mapping.division : null;
-        let region = mapping ? mapping.region : null;
+        const lookupCandidates = [rawColK, rawDivHeader, rawDist, rawColG].filter(Boolean);
+        let division = null;
+        let region = null;
 
-        // 2. Fallback to normalizeDivision if not directly found in Sheet 2 map
-        if (!division) {
-          division = normalizeDivision(rawDiv || rawDist);
-          if (division) region = getRegionForDivision(division);
+        for (const cand of lookupCandidates) {
+          const candNorm = normalizeText(cand);
+          const mapping = SHEET2_DISTRICT_MAP[candNorm];
+          if (mapping) {
+            division = mapping.division;
+            region = mapping.region;
+            break;
+          }
+          const normDiv = normalizeDivision(cand);
+          if (normDiv) {
+            division = normDiv;
+            region = getRegionForDivision(normDiv);
+            break;
+          }
         }
 
         if (!division) continue;
@@ -690,7 +693,7 @@
           badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
         }
         renderDashboard();
-        showToast(`Sheet 1 loaded: ${parsed.length.toLocaleString()} unique Unit IDs mapped via Sheet 2!`, 'success');
+        showToast(`Sheet 1 loaded: ${parsed.length.toLocaleString()} unique Unit IDs mapped via Column K / Sheet 2!`, 'success');
       }
     }
 
@@ -1154,20 +1157,20 @@
           });
 
           state.qcUnitMap = newMap;
-          state.isCustomQC = true;
-          updateDatesAndMonthsFromQC();
-
-          document.getElementById('qcFileInfo').innerHTML = `Uploaded: <strong>${file.name}</strong> (${rows.length.toLocaleString()} rows loaded)`;
-          const badge = document.getElementById('statusBadge');
-          badge.innerHTML = '<i class="fa-solid fa-circle text-[7px]"></i> Live Excel Report Active';
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-
-          renderDashboard();
-          showToast(`QC Summary uploaded (${newMap.size.toLocaleString()} Unit IDs indexed)!`, 'success');
-        } catch {
-          showToast('Error reading QC Summary Excel file.', 'error');
-        }
-      });
+      // Copy Google Sheets VLOOKUP Formula for Sheet 1 Column K
+      const copyFormulaBtn = document.getElementById('copyFormulaBtn');
+      if (copyFormulaBtn) {
+        copyFormulaBtn.addEventListener('click', () => {
+          const formula = '=IFERROR(VLOOKUP(A2, \'Sheet2\'!A:B, 2, FALSE), "")';
+          const tempInput = document.createElement('textarea');
+          tempInput.value = formula;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          showToast('VLOOKUP formula copied! Paste in Sheet 1 Column K (K2).', 'success');
+        });
+      }
 
       // Reset Demo Data
       document.getElementById('resetSampleBtn').addEventListener('click', () => {
