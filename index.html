@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MP Circle - PMEGP Monitoring Dashboard</title>
+  <title>PMEGP Division-Wise Phase Target, Pending &amp; % Inspected Report</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,354 +12,254 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            navy: {
-              700: '#1e3a8a',
-              800: '#172e6e',
-              900: '#0f224d'
-            }
-          }
-        }
-      }
-    };
-  </script>
 
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
-  <!-- SheetJS (Excel Read / Write) -->
+  <!-- SheetJS (Excel/CSV Read & Write) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <!-- html2canvas (JPG Export) -->
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
   <!-- jsPDF & AutoTable (PDF Export) -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 
-  <!-- Chart.js (Target vs Achieved Bar Chart) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #f1f5f9;
+      background-color: #f8f7fc;
       color: #1e293b;
     }
-    .view-btn.active {
-      background-color: #1e3a8a;
+    .report-tab.active {
+      background-color: #3b0764;
       color: #ffffff;
-      border-color: #1e3a8a;
-      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+      border-color: #3b0764;
+    }
+    .report-tab {
+      background-color: #ffffff;
+      color: #3b0764;
+      transition: all 0.15s ease;
+    }
+    .report-tab:hover:not(.active) {
+      background-color: #f3e8ff;
     }
     .custom-scrollbar::-webkit-scrollbar {
-      height: 6px;
-      width: 6px;
+      height: 8px;
+      width: 8px;
     }
     .custom-scrollbar::-webkit-scrollbar-track {
-      background: #f1f5f9;
+      background: #e2e8f0;
+      border-radius: 9999px;
     }
     .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+      background: #7c8594;
       border-radius: 9999px;
+    }
+    table.pmegp-table th,
+    table.pmegp-table td {
+      border: 1px solid #94a3b8;
+    }
+    input[type="file"]::file-selector-button {
+      background-color: #581c87;
+      color: #ffffff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+    input[type="file"]::file-selector-button:hover {
+      background-color: #3b0764;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen p-3 sm:p-6">
 
-  <!-- Toast Notification Container (No alert() used) -->
+  <!-- Toast Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- Top Official Header -->
-  <header class="bg-navy-900 text-white shadow-md border-b-4 border-[#C62828]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-xl bg-[#C62828] text-white flex items-center justify-center shadow-inner shrink-0">
-          <i class="fa-solid fa-building-columns text-xl"></i>
-        </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
-            PMEGP Monitoring Dashboard
-          </h1>
-          <p class="text-xs text-slate-300 mt-0.5 font-medium">
-            Department of Posts, MP Circle <span class="mx-1.5 text-slate-500">|</span> Region &amp; Division Consolidated Portal
-          </p>
-        </div>
-      </div>
+  <div class="max-w-[1440px] mx-auto space-y-4">
 
-      <!-- Download & Upload Actions -->
-      <div class="flex flex-wrap items-center gap-2">
-        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C62828] hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition">
-          <i class="fa-solid fa-cloud-arrow-up"></i> Upload QC Summary Excel
-          <input id="qcFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+    <!-- 1. UPLOAD BAR CARD -->
+    <section class="bg-white rounded-2xl border border-purple-200 shadow-sm p-4 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex-1 max-w-3xl">
+        <label class="flex items-center gap-1.5 text-[11px] font-extrabold text-purple-900 uppercase tracking-wide mb-2">
+          <i class="fa-solid fa-file-arrow-up text-purple-700"></i>
+          UPLOAD INSPECTION EXCEL/CSV FILE (WITH UNIT ID &amp; INSP BY)
         </label>
-        <button id="exportPdfBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition">
-          <i class="fa-solid fa-file-pdf"></i> PDF
-        </button>
-        <button id="exportExcelBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">
-          <i class="fa-solid fa-file-excel"></i> Excel
-        </button>
-        <button id="exportJpgBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm transition">
-          <i class="fa-solid fa-image"></i> JPG
-        </button>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <input
+            id="qcFileInput"
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            class="w-full text-xs text-slate-600 bg-white border border-purple-300 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-400"
+          />
+          <button
+            id="clearUploadBtn"
+            type="button"
+            class="hidden px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300 shrink-0"
+          >
+            Clear
+          </button>
+        </div>
       </div>
-    </div>
-  </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-
-    <!-- Status Strip & Quick Upload Info (Google Sheets run silently in background) -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-          <i class="fa-solid fa-circle text-[7px]"></i> Sample Demo Active
-        </span>
-        <span id="qcFileInfo" class="text-xs font-medium text-slate-600">
-          Upload QC Summary Excel to match <strong>Unit ID</strong> with Sheet 1 &amp; generate live report.
-        </span>
-      </div>
-      <div class="flex items-center gap-2">
-        <span id="sheet1MatchStat" class="text-[11px] font-semibold text-navy-900 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
-          Unit ID Matches: 0
-        </span>
-        <button id="copyFormulaBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-bold transition" title="Copy Google Sheets VLOOKUP formula for Column K">
-          <i class="fa-solid fa-code mr-1"></i> Copy VLOOKUP Formula
-        </button>
-        <button id="resetSampleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-600 text-[11px] font-bold transition">
-          <i class="fa-solid fa-rotate-left mr-1"></i> Reset Demo
-        </button>
+      <!-- Master Loaded Pill -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="masterStatusPill" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 border border-purple-300 text-purple-900 text-xs font-extrabold shadow-sm">
+          <i class="fa-solid fa-spinner fa-spin text-purple-600"></i>
+          <span>Loading Master Sheet...</span>
+        </div>
       </div>
     </section>
 
-    <!-- Region Filter Buttons + View Switcher + Checkboxes -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3.5">
-      <!-- Row 1: Region Filter Buttons -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-        <span class="text-xs font-extrabold text-navy-900 uppercase tracking-wider shrink-0">
-          <i class="fa-solid fa-map-location-dot mr-1 text-[#C62828]"></i> Region:
-        </span>
-        <div class="flex flex-wrap items-center gap-2" id="regionBtnGroup">
-          <button data-region="ALL" class="region-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-navy-700 bg-navy-700 text-white transition">
-            All Regions
+    <!-- 2. REPORT VIEW & FILTERS BAR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:px-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <!-- Left: Select Report View -->
+      <div class="space-y-2">
+        <p class="text-[11px] font-extrabold text-purple-900 tracking-wide">Select Report View:</p>
+        <div class="inline-flex flex-wrap rounded-xl border border-slate-300 overflow-hidden bg-white shadow-sm">
+          <button type="button" data-view="division" class="report-tab active px-3.5 py-2 text-[11px] font-bold leading-tight border-r border-slate-200">
+            Division<br />Wise List
           </button>
-          <button data-region="Indore" class="region-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            Indore
+          <button type="button" data-view="inspBy" class="report-tab px-3.5 py-2 text-[11px] font-bold leading-tight border-r border-slate-200">
+            Inspected<br />By List
           </button>
-          <button data-region="Gwalior" class="region-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            Gwalior
+          <button type="button" data-view="month" class="report-tab px-3.5 py-2 text-[11px] font-bold leading-tight border-r border-slate-200">
+            Month Wise<br />Inspections
           </button>
-          <button data-region="HQ" class="region-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            HQ (Bhopal)
+          <button type="button" data-view="pmg3" class="report-tab px-3.5 py-2 text-[11px] font-bold leading-tight border-r border-slate-200">
+            PMG<br />Report 3
           </button>
-          <button data-region="Jabalpur" class="region-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            Jabalpur
+          <button type="button" data-view="bottom15" class="report-tab px-3.5 py-2 text-[11px] font-bold leading-tight border-r border-slate-200">
+            Bottom<br />15
+          </button>
+          <button type="button" data-view="pmg2" class="report-tab px-3.5 py-2 text-[11px] font-bold leading-tight">
+            PMG<br />Report 2
           </button>
         </div>
       </div>
 
-      <hr class="border-slate-200" />
-
-      <!-- Row 2: View Buttons & Date Checkboxes -->
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <button data-view="division" class="view-btn active px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            <i class="fa-solid fa-layer-group mr-1.5"></i> Consolidated Summary
-          </button>
-          <button data-view="phase" class="view-btn px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            <i class="fa-solid fa-bars-progress mr-1.5"></i> Phase-wise (1, 2, 3, 4)
-          </button>
-          <button data-view="month" class="view-btn px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-            <i class="fa-solid fa-calendar-days mr-1.5"></i> Month-wise View
-          </button>
-        </div>
-
+      <!-- Right: Filters -->
+      <div class="flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center gap-3">
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <input id="showLastDateCheckbox" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-[#C62828] focus:ring-[#C62828]" />
-            <span>Latest Date (<span id="labelTodayDate" class="font-bold text-navy-900">--</span>)</span>
+          <div class="flex items-center gap-1.5">
+            <label for="filterRegion" class="text-[11px] font-bold text-slate-700">Filter Region:</label>
+            <select id="filterRegion" class="text-xs font-bold text-purple-900 bg-white border border-purple-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-purple-400">
+              <option value="ALL">All Regions</option>
+              <option value="Indore">Indore</option>
+              <option value="Gwalior">Gwalior</option>
+              <option value="HQ">HQ (Bhopal)</option>
+              <option value="Jabalpur">Jabalpur</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="filterDivision" class="text-[11px] font-bold text-slate-700">Filter Division:</label>
+            <select id="filterDivision" class="text-xs font-bold text-purple-900 bg-white border border-purple-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-purple-400">
+              <option value="ALL">All Divisions</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-1.5">
+            <label for="filterSehore" class="text-[11px] font-bold text-slate-700">Sehore:</label>
+            <select id="filterSehore" class="text-xs font-bold text-rose-700 bg-white border border-rose-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-rose-300">
+              <option value="WITH">With Sehore</option>
+              <option value="WITHOUT">Without Sehore</option>
+            </select>
+          </div>
+
+          <label class="inline-flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer select-none">
+            <input id="hideZeroCheckbox" type="checkbox" class="w-4 h-4 rounded border-slate-400 text-purple-800 focus:ring-purple-600" />
+            <span>Zero (Target/Achieved/Pending = 0) wale hatao</span>
           </label>
-
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <input id="showPrevDateCheckbox" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-[#C62828] focus:ring-[#C62828]" />
-            <span>Previous Date (<span id="labelYesterdayDate" class="font-bold text-navy-900">--</span>)</span>
-          </label>
-
-          <select id="monthFilterSelect" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/20">
-            <option value="ALL">All Months</option>
-          </select>
         </div>
       </div>
     </section>
 
-    <!-- Exportable Report Container -->
-    <div id="exportableReportArea" class="space-y-5 bg-[#f1f5f9]">
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#C62828] hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition">
-              <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
-              <span>Upload QC Summary Excel (.xlsx / .csv)</span>
-              <input id="qcFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
-            </label>
-            <button id="resetSampleBtn" title="Load Sample Demo Data" class="px-3 py-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold transition">
-              <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Load Sample Demo Data
-            </button>
-          </div>
-          <p id="qcFileInfo" class="text-[11px] font-semibold text-amber-800">
-            Currently showing sample 8-division demo data. Upload Excel to generate live report.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Report Control Bar -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <!-- View Toggle Buttons -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button data-view="division" class="view-btn active px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-          <i class="fa-solid fa-layer-group mr-1.5"></i> Division-wise Report (8 Divisions)
-        </button>
-        <button data-view="region" class="view-btn px-3.5 py-2 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-          <i class="fa-solid fa-map-location-dot mr-1.5"></i> Region-wise Summary Report
-        </button>
-      </div>
-
-      <!-- Checkboxes & Quick Filter -->
-      <div class="flex flex-wrap items-center gap-4">
-        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-          <input id="showLastDateCheckbox" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-[#C62828] focus:ring-[#C62828]" />
-          <span>Last Inspected Date (Today: <span id="labelTodayDate" class="font-bold text-navy-900">--</span>)</span>
-        </label>
-
-        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-          <input id="showPrevDateCheckbox" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-[#C62828] focus:ring-[#C62828]" />
-          <span>Previous Date (Yesterday: <span id="labelYesterdayDate" class="font-bold text-navy-900">--</span>)</span>
-        </label>
-
-        <div class="flex items-center gap-1.5">
-          <label for="achievementFilter" class="text-xs font-semibold text-slate-600">Achievement:</label>
-          <select id="achievementFilter" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/20">
-            <option value="ALL">All Inspected</option>
-            <option value="VERIFIED">Only Verified</option>
-            <option value="WORKING">Only Working</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- Exportable Report Container -->
-    <div id="exportableReportArea" class="space-y-5 bg-f1f5f9">
-      <!-- KPI Summary Cards -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-l-4 border-l-navy-700">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Target</p>
-            <span class="w-8 h-8 rounded-lg bg-blue-50 text-navy-700 flex items-center justify-center"><i class="fa-solid fa-bullseye text-sm"></i></span>
-          </div>
-          <p id="kpiTarget" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1.5">0</p>
-          <p id="kpiTargetMeta" class="text-[11px] text-slate-500 mt-1">From Sheet 1 (Background)</p>
-        </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-l-4 border-l-emerald-500">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Achieved</p>
-            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check text-sm"></i></span>
-          </div>
-          <p id="kpiAchieved" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1.5">0</p>
-          <p id="kpiAchievedMeta" class="text-[11px] text-slate-500 mt-1">Matched by Unit ID</p>
-        </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-l-4 border-l-emerald-500">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Achieved</p>
-            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check text-sm"></i></span>
-          </div>
-          <p id="kpiAchieved" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1.5">0</p>
-          <p id="kpiAchievedMeta" class="text-[11px] text-slate-500 mt-1">From QC Summary</p>
-        </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-l-4 border-l-rose-500">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Remaining Pendency</p>
-            <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-hourglass-half text-sm"></i></span>
-          </div>
-          <p id="kpiPending" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1.5">0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Target &minus; Achieved</p>
-        </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 border-l-4 border-l-amber-500">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Overall Achievement %</p>
-            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-chart-line text-sm"></i></span>
-          </div>
-          <p id="kpiPercent" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1.5">0.0%</p>
-          <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
-            <div id="kpiBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Main Report Table Card -->
-      <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50">
-          <div>
-            <h2 id="reportHeading" class="text-sm sm:text-base font-extrabold text-navy-900">
-              Division-wise Consolidated Report
-            </h2>
-            <p id="reportSubheading" class="text-xs text-slate-500 mt-0.5">
-              Indore Region (Including Sehore Division) | Target: Sheet 1 Column G Count
-            </p>
-          </div>
-          <span id="reportTimestamp" class="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 px-2.5 py-1 rounded-full self-start sm:self-auto">
-            Updated: --
+    <!-- 3. MAIN REPORT CARD -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <!-- Report Heading -->
+      <div class="text-center space-y-1.5">
+        <h1 id="reportTitle" class="text-lg sm:text-xl font-extrabold text-purple-950 tracking-tight">
+          PMEGP Division-Wise Phase Target, Pending &amp; % Inspected Report
+        </h1>
+        <p class="text-xs text-slate-500">
+          Click a division or pending count to view unit details and download Excel or PDF.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <span class="inline-flex items-center px-4 py-1.5 rounded-lg bg-purple-800 text-white text-xs font-bold shadow-sm">
+            Phase-wise Inspected Units
           </span>
+          <button id="exportExcelBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            <i class="fa-solid fa-file-excel"></i> Excel
+          </button>
+          <button id="exportPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+            <i class="fa-solid fa-file-pdf"></i> PDF
+          </button>
         </div>
+      </div>
 
-        <div class="overflow-x-auto custom-scrollbar">
-          <table class="w-full text-xs text-left border-collapse">
-            <thead id="reportTableHead"></thead>
-            <tbody id="reportTableBody" class="divide-y divide-slate-200"></tbody>
-            <tfoot id="reportTableFoot" class="bg-slate-100 font-extrabold text-navy-900"></tfoot>
-          </table>
+      <!-- 6 KPI SUMMARY CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="rounded-xl border border-purple-200 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider">TOTAL ALLOTED</p>
+          <p id="kpiAlloted" class="text-xl sm:text-2xl font-extrabold text-purple-950 mt-1">0</p>
         </div>
-      </section>
+        <div class="rounded-xl border border-emerald-200 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">TOTAL INSPECTED</p>
+          <p id="kpiInspected" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="rounded-xl border border-rose-200 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-rose-700 uppercase tracking-wider">PENDING (1ST+2ND+3RD)</p>
+          <p id="kpiPending123" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-1">0</p>
+        </div>
+        <div class="rounded-xl border border-orange-200 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-orange-700 uppercase tracking-wider">PENDING IN 4TH</p>
+          <p id="kpiPending4" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-1">0</p>
+        </div>
+        <div class="rounded-xl border border-rose-300 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-rose-700 uppercase tracking-wider">TOTAL PENDING</p>
+          <p id="kpiPendingTotal" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-1">0</p>
+        </div>
+        <div class="rounded-xl border border-emerald-300 bg-white p-3 text-center shadow-sm">
+          <p class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">% INSPECTED OVERALL</p>
+          <p id="kpiPctOverall" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">0%</p>
+        </div>
+      </div>
 
-      <!-- Target vs Achieved Bar Chart -->
-      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h3 id="chartHeading" class="text-sm font-extrabold text-navy-900">Target vs Achieved — Division Comparison</h3>
-            <p class="text-[11px] text-slate-500">Dynamic comparison filtered by selected Region and active report view</p>
-          </div>
-        </div>
-        <div class="relative w-full h-64 sm:h-72">
-          <canvas id="divisionChart"></canvas>
-        </div>
-      </section>
-    </div>
-  </main>
+      <!-- MULTI-HEADER DATA TABLE -->
+      <div class="overflow-x-auto custom-scrollbar border border-slate-300 rounded-lg">
+        <table class="pmegp-table w-full text-xs text-center border-collapse">
+          <thead id="reportTableHead"></thead>
+          <tbody id="reportTableBody"></tbody>
+          <tfoot id="reportTableFoot"></tfoot>
+        </table>
+      </div>
+    </section>
 
-  <!-- Clean Official Footer -->
-  <footer class="bg-white border-t border-slate-200 py-3.5 px-4 text-center text-[11px] text-slate-500 mt-auto">
-    <span class="font-bold text-navy-900">MP Circle</span> — PMEGP Monitoring Dashboard | Department of Posts &nbsp;&bull;&nbsp;
-    <span id="footerTimestamp">Ready</span>
-  </footer>
+  </div>
 
   <script>
     // =========================================================================
-    // 1. BACKGROUND GOOGLE SHEET 1 & MP CIRCLE REGION/DIVISION MAPPING
+    // 1. MASTER GOOGLE SHEET 1 & DISTRICT/DIVISION/REGION MAPPING
     // =========================================================================
-    const DEFAULT_SHEET1_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1VEZne_IV_KBN1QrDnbim3sB_kSKGyfe6uhrAZIEzR9TRpFg-3HtAXrzsjemHSPbj51BP5-KTD9wS/pub?gid=822402513&single=true&output=csv';
+    const MASTER_SHEET1_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1VEZne_IV_KBN1QrDnbim3sB_kSKGyfe6uhrAZIEzR9TRpFg-3HtAXrzsjemHSPbj51BP5-KTD9wS/pub?gid=822402513&single=true&output=csv';
 
-    // Sheet 2 Mapping: District -> { division, region }
-    const SHEET2_DISTRICT_MAP = {
-      // Indore Region
+    const REGION_DIVISIONS = {
+      'Indore': ['Indore', 'Dewas', 'Dhar', 'Khandwa', 'Khargone', 'Mandsaur', 'Ratlam', 'Ujjain'],
+      'Gwalior': ['Gwalior', 'Morena', 'Guna', 'Chhatarpur', 'Tikamgarh', 'Sagar'],
+      'HQ': ['Bhopal', 'Hoshangabad', 'Vidisha', 'Sehore', 'Betul', 'Raisen'],
+      'Jabalpur': ['Jabalpur', 'Rewa', 'Satna', 'Shahdol', 'Balaghat', 'Chhindwara', 'Mandla', 'Seoni']
+    };
+
+    const ALL_DIVISIONS = Object.values(REGION_DIVISIONS).flat();
+
+    const DISTRICT_MAP = {
       'indore': { division: 'Indore', region: 'Indore' },
       'dewas': { division: 'Dewas', region: 'Indore' },
       'dhar': { division: 'Dhar', region: 'Indore' },
@@ -378,10 +278,10 @@
       'alirajpur': { division: 'Ratlam', region: 'Indore' },
       'jhabua': { division: 'Ratlam', region: 'Indore' },
       'ujjain': { division: 'Ujjain', region: 'Indore' },
+      'ujjian': { division: 'Ujjain', region: 'Indore' },
       'agar-malwa': { division: 'Ujjain', region: 'Indore' },
       'agar malwa': { division: 'Ujjain', region: 'Indore' },
       'shajapur': { division: 'Ujjain', region: 'Indore' },
-      // Gwalior Region
       'gwalior': { division: 'Gwalior', region: 'Gwalior' },
       'morena': { division: 'Morena', region: 'Gwalior' },
       'bhind': { division: 'Morena', region: 'Gwalior' },
@@ -396,7 +296,6 @@
       'niwari': { division: 'Tikamgarh', region: 'Gwalior' },
       'sagar': { division: 'Sagar', region: 'Gwalior' },
       'damoh': { division: 'Sagar', region: 'Gwalior' },
-      // HQ (Bhopal) Region
       'bhopal': { division: 'Bhopal', region: 'HQ' },
       'hoshangabad': { division: 'Hoshangabad', region: 'HQ' },
       'narmadapuram': { division: 'Hoshangabad', region: 'HQ' },
@@ -405,9 +304,9 @@
       'betul': { division: 'Betul', region: 'HQ' },
       'raisen': { division: 'Raisen', region: 'HQ' },
       'rajgarh': { division: 'Sehore', region: 'HQ' },
-      // Jabalpur Region
       'jabalpur': { division: 'Jabalpur', region: 'Jabalpur' },
       'katni': { division: 'Jabalpur', region: 'Jabalpur' },
+      'narsinghpur': { division: 'Jabalpur', region: 'Jabalpur' },
       'rewa': { division: 'Rewa', region: 'Jabalpur' },
       'sidhi': { division: 'Rewa', region: 'Jabalpur' },
       'singrauli': { division: 'Rewa', region: 'Jabalpur' },
@@ -419,38 +318,69 @@
       'chhindwara': { division: 'Chhindwara', region: 'Jabalpur' },
       'mandla': { division: 'Mandla', region: 'Jabalpur' },
       'dindori': { division: 'Mandla', region: 'Jabalpur' },
-      'seoni': { division: 'Seoni', region: 'Jabalpur' },
-      'narsinghpur': { division: 'Jabalpur', region: 'Jabalpur' }
+      'seoni': { division: 'Seoni', region: 'Jabalpur' }
     };
 
-    // 4 Regions with their standard MP Circle Divisions
-    const REGION_DIVISIONS = {
-      'Indore': ['Indore', 'Dewas', 'Dhar', 'Khandwa', 'Khargone', 'Mandsaur', 'Ratlam', 'Ujjain'],
-      'Gwalior': ['Gwalior', 'Morena', 'Guna', 'Chhatarpur', 'Tikamgarh', 'Sagar'],
-      'HQ': ['Bhopal', 'Hoshangabad', 'Vidisha', 'Sehore', 'Betul', 'Raisen'],
-      'Jabalpur': ['Jabalpur', 'Rewa', 'Satna', 'Shahdol', 'Balaghat', 'Chhindwara', 'Mandla', 'Seoni']
+    const state = {
+      masterRows: [],      // [{ unitId, division, region, phase }]
+      masterLoaded: false,
+      qcUnitMap: new Map(), // upper(unitId) -> { unitId, inspBy, inspectedDate, monthKey }
+      hasUploadedFile: false,
+      activeView: 'division',
+      filterRegion: 'ALL',
+      filterDivision: 'ALL',
+      filterSehore: 'WITH',
+      hideZero: false
     };
 
-    const ALL_DIVISIONS = Object.values(REGION_DIVISIONS).flat();
+    // =========================================================================
+    // 2. HELPERS
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-purple-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => div.remove(), 3500);
+    }
+
+    function norm(str) {
+      return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
 
     function getRegionForDivision(divName) {
-      for (const [region, divs] of Object.entries(REGION_DIVISIONS)) {
-        if (divs.includes(divName)) return region;
+      for (const [r, list] of Object.entries(REGION_DIVISIONS)) {
+        if (list.includes(divName)) return r;
       }
       return 'Indore';
     }
 
-    function getLocalDateStr(offsetDays = 0) {
-      const d = new Date();
-      d.setDate(d.getDate() + offsetDays);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+    function normalizeDivision(raw) {
+      const n = norm(raw);
+      if (!n) return null;
+      if (DISTRICT_MAP[n]) return DISTRICT_MAP[n].division;
+      for (const [k, v] of Object.entries(DISTRICT_MAP)) {
+        if (n.includes(k)) return v.division;
+      }
+      return null;
+    }
+
+    function normalizePhase(val) {
+      const s = norm(val);
+      if (s.includes('4') || s === 'iv') return '4';
+      if (s.includes('3') || s === 'iii') return '3';
+      if (s.includes('2') || s === 'ii') return '2';
+      return '1';
     }
 
     function formatDisplayDate(d) {
-      if (!d || d === '-') return '-';
+      if (!d) return '';
       if (typeof d === 'number') {
         const dt = new Date(Math.round((d - 25569) * 86400 * 1000));
         if (!isNaN(dt.getTime())) {
@@ -462,758 +392,509 @@
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
 
-    function getMonthKey(dateStr) {
-      if (!dateStr || dateStr === '-' || dateStr.length < 7) return null;
-      return dateStr.substring(0, 7); // YYYY-MM
+    function populateDivisionDropdown() {
+      const sel = document.getElementById('filterDivision');
+      const current = sel.value;
+      const list = state.filterRegion === 'ALL' ? ALL_DIVISIONS : (REGION_DIVISIONS[state.filterRegion] || []);
+      sel.innerHTML = '<option value="ALL">All Divisions</option>' +
+        list.map(d => `<option value="${d}">${d}</option>`).join('');
+      sel.value = list.includes(current) ? current : 'ALL';
+      state.filterDivision = sel.value;
     }
-
-    function formatMonthLabel(ym) {
-      if (!ym || ym.length < 7) return ym;
-      const [y, m] = ym.split('-');
-      const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${names[Number(m) - 1] || m} ${y}`;
-    }
-
-    // Build realistic sample target rows (simulating Sheet 1 with Unit ID, Division, Region, Phase)
-    function buildSampleData() {
-      const todayStr = getLocalDateStr(0);
-      const yesterdayStr = getLocalDateStr(-1);
-      const targetRows = [];
-      const qcUnitMap = new Map();
-      let uidCounter = 1001;
-
-      const phases = ['1', '2', '3', '4'];
-      const months = ['2026-09', '2026-10', '2026-11', '2026-12'];
-
-      Object.entries(REGION_DIVISIONS).forEach(([region, divs]) => {
-        divs.forEach((div, dIdx) => {
-          const total = 40 + ((dIdx * 7) % 30);
-          for (let i = 0; i < total; i++) {
-            const unitId = `PMEGP-${region.substring(0, 2).toUpperCase()}-${uidCounter++}`;
-            const phase = phases[i % 4];
-            targetRows.push({ unitId, division: div, region, phase });
-
-            // Simulate ~72% achievement with dates spread across months + Latest/Previous
-            if ((i % 10) < 7) {
-              let dateStr;
-              if (i < 4) dateStr = todayStr;
-              else if (i < 8) dateStr = yesterdayStr;
-              else {
-                const mk = months[i % months.length];
-                const day = String(10 + (i % 18)).padStart(2, '0');
-                dateStr = `${mk}-${day}`;
-              }
-              qcUnitMap.set(unitId.toUpperCase(), { unitId, inspectedDate: dateStr });
-            }
-          }
-        });
-      });
-
-      return { targetRows, qcUnitMap };
-    }
-
-    const initialSample = buildSampleData();
-
-    // Application State
-    const state = {
-      // Sheet 1 rows: [{ unitId, division, region, phase }]
-      targetRows: initialSample.targetRows,
-      // Uploaded QC Summary Map: upper(unitId) -> { unitId, inspectedDate }
-      qcUnitMap: initialSample.qcUnitMap,
-      activeRegion: 'ALL', // 'ALL' | 'Indore' | 'Gwalior' | 'HQ' | 'Jabalpur'
-      activeView: 'division', // 'division' | 'phase' | 'month'
-      activeMonth: 'ALL',
-      latestDate: getLocalDateStr(0),
-      prevDate: getLocalDateStr(-1),
-      isLiveSheet1: false,
-      isCustomQC: false,
-      chartInstance: null
-    };
 
     // =========================================================================
-    // 2. HELPERS & NORMALIZATION
+    // 3. LOAD MASTER GOOGLE SHEET 1 (UNIQUE UNIT ID COUNT)
     // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const colors = {
-        info: 'bg-navy-900 text-white',
-        success: 'bg-emerald-600 text-white',
-        warn: 'bg-amber-500 text-navy-900',
-        error: 'bg-rose-600 text-white'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
-    }
-
-    function normalizeText(str) {
-      return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    }
-
-    function getBarColorClass(pct) {
-      if (pct >= 80) return 'bg-emerald-500';
-      if (pct >= 50) return 'bg-amber-500';
-      return 'bg-rose-500';
-    }
-
-    function getPctBadgeClass(pct) {
-      if (pct >= 80) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      if (pct >= 50) return 'bg-amber-50 text-amber-700 border-amber-200';
-      return 'bg-rose-50 text-rose-700 border-rose-200';
-    }
-
-    function readFileAsObjects(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const data = new Uint8Array(e.target.result);
-            const wb = XLSX.read(data, { type: 'array' });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            resolve(XLSX.utils.sheet_to_json(ws, { defval: '' }));
-          } catch (err) {
-            reject(err);
-          }
-        };
-        reader.onerror = reject;
-        reader.readAsArrayBuffer(file);
-      });
-    }
-
-    function normalizePhase(val) {
-      const s = normalizeText(val);
-      if (s.includes('1') || s === 'i') return '1';
-      if (s.includes('2') || s === 'ii') return '2';
-      if (s.includes('3') || s === 'iii') return '3';
-      if (s.includes('4') || s === 'iv') return '4';
-      return '1'; // Default to Phase 1 if column missing
-    }
-
-    function normalizeDivision(rawName) {
-      const n = normalizeText(rawName);
-      if (!n) return null;
-      // Indore Region
-      if (n.includes('indore')) return 'Indore';
-      if (n.includes('dewas')) return 'Dewas';
-      if (n.includes('dhar')) return 'Dhar';
-      if (n.includes('khandwa') || n.includes('east nimar') || n.includes('burhanpur') || n.includes('harda')) return 'Khandwa';
-      if (n.includes('khargone') || n.includes('khargaon') || n.includes('west nimar') || n.includes('barwani')) return 'Khargone';
-      if (n.includes('mandsaur') || n.includes('neemuch')) return 'Mandsaur';
-      if (n.includes('ratlam') || n.includes('alirajpur') || n.includes('jhabua')) return 'Ratlam';
-      if (n.includes('ujjain') || n.includes('ujjian') || n.includes('agar') || n.includes('shajapur') || n.includes('malwa')) return 'Ujjain';
-      // Gwalior Region
-      if (n.includes('gwalior')) return 'Gwalior';
-      if (n.includes('morena') || n.includes('bhind') || n.includes('sheopur')) return 'Morena';
-      if (n.includes('guna') || n.includes('ashok') || n.includes('shivpuri')) return 'Guna';
-      if (n.includes('chhatarpur') || n.includes('panna')) return 'Chhatarpur';
-      if (n.includes('tikamgarh') || n.includes('niwari')) return 'Tikamgarh';
-      if (n.includes('sagar') || n.includes('damoh')) return 'Sagar';
-      // HQ (Bhopal) Region
-      if (n.includes('bhopal')) return 'Bhopal';
-      if (n.includes('hoshangabad') || n.includes('narmadapuram')) return 'Hoshangabad';
-      if (n.includes('vidisha')) return 'Vidisha';
-      if (n.includes('sehore')) return 'Sehore';
-      if (n.includes('betul')) return 'Betul';
-      if (n.includes('raisen')) return 'Raisen';
-    // Parse Sheet 1 CSV silently in background (VLOOKUP Column K / Sheet 2 Name of Division + Unique Unit ID count)
-    function parseSheet1CSV(csvText) {
+    function parseMasterCSV(csvText) {
       const wb = XLSX.read(csvText, { type: 'string' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
       if (!rows || rows.length < 2) return;
 
-      const headerRow = rows[0].map(h => normalizeText(h));
-      const findIdx = (keywords) => headerRow.findIndex(h => keywords.some(k => h.includes(k)));
+      // Auto-detect header row (in case row 0 is a title row)
+      let headerRowIdx = 0;
+      for (let r = 0; r < Math.min(5, rows.length); r++) {
+        const joined = rows[r].map(c => norm(c)).join(' ');
+        if (joined.includes('unit') || joined.includes('district') || joined.includes('division')) {
+          headerRowIdx = r;
+          break;
+        }
+      }
 
-      let uidIdx = findIdx(['unit id', 'unit_id', 'unitid', 'application id', 'app id']);
-      let distIdx = findIdx(['name of district', 'district']);
-      let divIdx = findIdx(['name of division', 'division']);
+      const header = rows[headerRowIdx].map(h => norm(h));
+      const findIdx = (keys) => header.findIndex(h => keys.some(k => h.includes(k)));
+
+      let uidIdx = findIdx(['unit id', 'unit_id', 'unitid', 'application id', 'app id', 'uid', 'beneficiary id', 'unit']);
+      const divIdx = findIdx(['name of division', 'division']);
+      const distIdx = findIdx(['name of district', 'district']);
       const phaseIdx = findIdx(['phase']);
 
-      // Strict column fallbacks: Unit ID = Col A (0), Division = Col K (10) as primary, else Col G (6)
-      if (uidIdx === -1) uidIdx = 0;
-      const colKIdx = 10;
-      const colGIdx = 6;
+      // Smart fallback: if uidIdx wasn't found or has very few unique values
+      // (e.g., Column A is Division/District with only ~57 unique values),
+      // pick the column with the most unique non-empty values.
+      const colCount = rows[headerRowIdx].length || 1;
+      const countUnique = (idx) => {
+        const s = new Set();
+        for (let r = headerRowIdx + 1; r < Math.min(rows.length, headerRowIdx + 5000); r++) {
+          const v = String((rows[r] && rows[r][idx]) || '').trim();
+          if (v) s.add(v.toUpperCase());
+        }
+        return s.size;
+      };
 
-      const seenUnitIds = new Set();
+      if (uidIdx === -1 || (rows.length > 500 && countUnique(uidIdx) < 200)) {
+        let bestIdx = 0;
+        let bestUnique = -1;
+        for (let c = 0; c < colCount; c++) {
+          const u = countUnique(c);
+          if (u > bestUnique) {
+            bestUnique = u;
+            bestIdx = c;
+          }
+        }
+        uidIdx = bestIdx;
+      }
+
+      const seen = new Set();
       const parsed = [];
 
-      for (let i = 1; i < rows.length; i++) {
+      for (let i = headerRowIdx + 1; i < rows.length; i++) {
         const row = rows[i];
         if (!row) continue;
-
         const rawUid = String(row[uidIdx] || '').trim();
         if (!rawUid) continue;
+        const upper = rawUid.toUpperCase();
+        if (seen.has(upper)) continue;
 
-        const uidUpper = rawUid.toUpperCase();
-        // Deduplicate by Unit ID so each Unit ID is counted exactly once in Division Target
-        if (seenUnitIds.has(uidUpper)) continue;
+        // Prioritize explicit Division/District headers, then Column K (10), Column G (6), then scan row
+        const candidates = [
+          divIdx !== -1 ? row[divIdx] : '',
+          distIdx !== -1 ? row[distIdx] : '',
+          row[10], // Column K
+          row[6],  // Column G
+          row[3],  // Column D (common District column)
+          row[4],  // Column E
+          row[5]   // Column F
+        ].map(v => String(v || '').trim()).filter(Boolean);
 
-        // VLOOKUP priority: Sheet 1 Column K (Division) -> Header "Name of Division" -> District -> Column G
-        const rawColK = row[colKIdx] !== undefined ? String(row[colKIdx] || '').trim() : '';
-        const rawDivHeader = divIdx !== -1 ? String(row[divIdx] || '').trim() : '';
-        const rawDist = distIdx !== -1 ? String(row[distIdx] || '').trim() : '';
-        const rawColG = row[colGIdx] !== undefined ? String(row[colGIdx] || '').trim() : '';
-
-        const lookupCandidates = [rawColK, rawDivHeader, rawDist, rawColG].filter(Boolean);
         let division = null;
-        let region = null;
+        for (const c of candidates) {
+          division = normalizeDivision(c);
+          if (division) break;
+        }
 
-        for (const cand of lookupCandidates) {
-          const candNorm = normalizeText(cand);
-          const mapping = SHEET2_DISTRICT_MAP[candNorm];
-          if (mapping) {
-            division = mapping.division;
-            region = mapping.region;
-            break;
-          }
-          const normDiv = normalizeDivision(cand);
-          if (normDiv) {
-            division = normDiv;
-            region = getRegionForDivision(normDiv);
-            break;
+        // If still not found, scan every column in the row for a known district/division name
+        if (!division) {
+          for (let col = 0; col < row.length; col++) {
+            if (col === uidIdx) continue;
+            const found = normalizeDivision(row[col]);
+            if (found) {
+              division = found;
+              break;
+            }
           }
         }
 
-        if (!division) continue;
+        // Keep ALL unique Unit IDs — never drop a row!
+        const finalDivision = division || (distIdx !== -1 && row[distIdx] ? String(row[distIdx]).trim() : 'Unmapped');
+        const finalRegion = division ? getRegionForDivision(division) : 'Unmapped';
 
-        seenUnitIds.add(uidUpper);
-        const phase = phaseIdx !== -1 ? normalizePhase(row[phaseIdx]) : '1';
-        parsed.push({ unitId: rawUid, division, region, phase });
+        seen.add(upper);
+        parsed.push({
+          unitId: rawUid,
+          division: finalDivision,
+          region: finalRegion,
+          phase: phaseIdx !== -1 ? normalizePhase(row[phaseIdx]) : '1'
+        });
       }
 
-      if (parsed.length > 0) {
-        state.targetRows = parsed;
-        state.isLiveSheet1 = true;
-        const badge = document.getElementById('statusBadge');
-        if (badge && !state.isCustomQC) {
-          badge.innerHTML = `<i class="fa-solid fa-circle text-[7px]"></i> Sheet 1 Live (${parsed.length.toLocaleString()} Unit IDs)`;
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-        }
-        renderDashboard();
-        showToast(`Sheet 1 loaded: ${parsed.length.toLocaleString()} unique Unit IDs mapped via Column K / Sheet 2!`, 'success');
+      state.masterRows = parsed;
+      state.masterLoaded = true;
+      updateMasterPill(parsed.length, true);
+      render();
+    }
+
+    function updateMasterPill(count, ok) {
+      const pill = document.getElementById('masterStatusPill');
+      if (ok) {
+        pill.innerHTML = `<i class="fa-solid fa-square-check text-emerald-600 text-sm"></i><span>Master Loaded (${count} Units)</span>`;
+        pill.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 border border-purple-300 text-purple-900 text-xs font-extrabold shadow-sm';
+      } else {
+        pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm"></i><span>Master Sheet Offline</span>`;
+        pill.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-extrabold shadow-sm';
       }
     }
 
     // =========================================================================
-    // 3. COMPUTE REPORTS (STRICT UNIT ID MATCHING)
+    // 4. COMPUTE & RENDER REPORTS
     // =========================================================================
-    function getFilteredTargetRows() {
-      if (state.activeRegion === 'ALL') return state.targetRows;
-      return state.targetRows.filter(r => r.region === state.activeRegion);
-    }
-
-    function getActiveDivisionsList() {
-      if (state.activeRegion === 'ALL') return ALL_DIVISIONS;
-      return REGION_DIVISIONS[state.activeRegion] || [];
-    }
-
-    function computeDivisionData() {
-      const targetRows = getFilteredTargetRows();
-      const activeDivs = getActiveDivisionsList();
-
-      const map = {};
-      activeDivs.forEach(div => {
-        map[div] = {
+    function computeDivisionStats() {
+      const divMap = {};
+      ALL_DIVISIONS.forEach(div => {
+        divMap[div] = {
           division: div,
           region: getRegionForDivision(div),
-          target: 0,
-          achieved: 0,
-          latestCount: 0,
-          prevCount: 0,
-          phases: {
-            '1': { t: 0, a: 0 },
-            '2': { t: 0, a: 0 },
-            '3': { t: 0, a: 0 },
-            '4': { t: 0, a: 0 }
-          },
-          months: {} // YYYY-MM -> achieved count
+          p1: { a: 0, i: 0, p: 0 },
+          p2: { a: 0, i: 0, p: 0 },
+          p3: { a: 0, i: 0, p: 0 },
+          p4: { a: 0, i: 0, p: 0 },
+          totalA: 0,
+          totalI: 0,
+          pend123: 0,
+          pend4: 0,
+          totalP: 0,
+          pct: 0
         };
       });
 
-      let totalMatched = 0;
-
-      targetRows.forEach(r => {
-        const entry = map[r.division];
+      state.masterRows.forEach(r => {
+        const entry = divMap[r.division];
         if (!entry) return;
+        const pKey = 'p' + (r.phase || '1');
+        entry[pKey].a++;
+        entry.totalA++;
 
-        entry.target++;
-        const ph = r.phase || '1';
-        if (entry.phases[ph]) entry.phases[ph].t++;
-
-        const matchedQC = state.qcUnitMap.get(r.unitId.toUpperCase());
-        if (matchedQC) {
-          const dt = matchedQC.inspectedDate;
-          const mk = getMonthKey(dt);
-          if (mk) entry.months[mk] = (entry.months[mk] || 0) + 1;
-
-          // Apply month filter if selected
-          if (state.activeMonth === 'ALL' || mk === state.activeMonth) {
-            entry.achieved++;
-            totalMatched++;
-            if (entry.phases[ph]) entry.phases[ph].a++;
-            if (dt === state.latestDate) entry.latestCount++;
-            else if (dt === state.prevDate) entry.prevCount++;
-          }
+        if (state.hasUploadedFile && state.qcUnitMap.has(r.unitId.toUpperCase())) {
+          entry[pKey].i++;
+          entry.totalI++;
         }
       });
 
-      document.getElementById('sheet1MatchStat').textContent = `Unit ID Matches: ${totalMatched.toLocaleString()}`;
-
-      return activeDivs.map(div => {
-        const e = map[div];
-        e.pending = Math.max(0, e.target - e.achieved);
-        e.pct = e.target > 0 ? (e.achieved / e.target) * 100 : 0;
+      let rows = Object.values(divMap).map(e => {
+        e.p1.p = Math.max(0, e.p1.a - e.p1.i);
+        e.p2.p = Math.max(0, e.p2.a - e.p2.i);
+        e.p3.p = Math.max(0, e.p3.a - e.p3.i);
+        e.p4.p = Math.max(0, e.p4.a - e.p4.i);
+        e.pend123 = e.p1.p + e.p2.p + e.p3.p;
+        e.pend4 = e.p4.p;
+        e.totalP = Math.max(0, e.totalA - e.totalI);
+        e.pct = e.totalA > 0 ? (e.totalI / e.totalA) * 100 : 0;
         return e;
       });
+
+      // Apply filters
+      if (state.filterRegion !== 'ALL') rows = rows.filter(r => r.region === state.filterRegion);
+      if (state.filterDivision !== 'ALL') rows = rows.filter(r => r.division === state.filterDivision);
+      if (state.filterSehore === 'WITHOUT') rows = rows.filter(r => r.division !== 'Sehore');
+      if (state.hideZero) rows = rows.filter(r => !(r.totalA === 0 && r.totalI === 0 && r.totalP === 0));
+
+      return rows;
     }
 
-    function getAllMonthsList(divData) {
-      const mSet = new Set();
-      divData.forEach(d => Object.keys(d.months).forEach(m => mSet.add(m)));
-      return Array.from(mSet).sort();
-    }
-
-    function updateDatesAndMonthsFromQC() {
-      const dateSet = new Set();
-      const monthSet = new Set();
-
+    function computeInspectorStats() {
+      const counts = {};
       state.qcUnitMap.forEach(entry => {
-        const dt = entry && entry.inspectedDate ? String(entry.inspectedDate).trim() : '';
-        if (dt && dt !== '-' && /^\d{4}-\d{2}-\d{2}$/.test(dt)) {
-          dateSet.add(dt);
-          const mk = getMonthKey(dt);
-          if (mk) monthSet.add(mk);
-        }
+        const name = entry.inspBy || 'Unknown';
+        counts[name] = (counts[name] || 0) + 1;
       });
+      return Object.entries(counts)
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count);
+    }
 
-      const sortedDates = Array.from(dateSet).sort().reverse();
-      state.latestDate = sortedDates[0] || getLocalDateStr(0);
-      state.prevDate = sortedDates[1] || getLocalDateStr(-1);
+    function computeMonthStats() {
+      const counts = {};
+      state.qcUnitMap.forEach(entry => {
+        if (!entry.monthKey) return;
+        counts[entry.monthKey] = (counts[entry.monthKey] || 0) + 1;
+      });
+      return Object.entries(counts)
+        .map(([month, count]) => ({ month, count }))
+        .sort((a, b) => a.month.localeCompare(b.month));
+    }
 
-      const labelToday = document.getElementById('labelTodayDate');
-      const labelYesterday = document.getElementById('labelYesterdayDate');
-      if (labelToday) labelToday.textContent = state.latestDate;
-      if (labelYesterday) labelYesterday.textContent = state.prevDate;
-
-      const monthSelect = document.getElementById('monthFilterSelect');
-      if (monthSelect) {
-        const currentVal = state.activeMonth;
-        const sortedMonths = Array.from(monthSet).sort().reverse();
-        monthSelect.innerHTML = '<option value="ALL">All Months</option>' +
-          sortedMonths.map(m => `<option value="${m}">${formatMonthLabel(m)}</option>`).join('');
-        monthSelect.value = sortedMonths.includes(currentVal) ? currentVal : 'ALL';
-        state.activeMonth = monthSelect.value;
+    function updateKPIs(rows) {
+      if (!state.hasUploadedFile) {
+        document.getElementById('kpiAlloted').textContent = '0';
+        document.getElementById('kpiInspected').textContent = '0';
+        document.getElementById('kpiPending123').textContent = '0';
+        document.getElementById('kpiPending4').textContent = '0';
+        document.getElementById('kpiPendingTotal').textContent = '0';
+        document.getElementById('kpiPctOverall').textContent = '0%';
+        return;
       }
+      const totA = rows.reduce((s, r) => s + r.totalA, 0);
+      const totI = rows.reduce((s, r) => s + r.totalI, 0);
+      const p123 = rows.reduce((s, r) => s + r.pend123, 0);
+      const p4 = rows.reduce((s, r) => s + r.pend4, 0);
+      const pTot = rows.reduce((s, r) => s + r.totalP, 0);
+      const pct = totA > 0 ? ((totI / totA) * 100).toFixed(1) : '0';
+
+      document.getElementById('kpiAlloted').textContent = totA.toLocaleString();
+      document.getElementById('kpiInspected').textContent = totI.toLocaleString();
+      document.getElementById('kpiPending123').textContent = p123.toLocaleString();
+      document.getElementById('kpiPending4').textContent = p4.toLocaleString();
+      document.getElementById('kpiPendingTotal').textContent = pTot.toLocaleString();
+      document.getElementById('kpiPctOverall').textContent = `${pct}%`;
     }
 
-    // =========================================================================
-    // 4. RENDER UI & CHART
-    // =========================================================================
-    function renderChart(divData) {
-      const canvas = document.getElementById('divisionChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (state.chartInstance) state.chartInstance.destroy();
-
-      state.chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: divData.map(r => r.division),
-          datasets: [
-            {
-              label: 'Target (Sheet 1)',
-              data: divData.map(r => r.target),
-              backgroundColor: '#1e3a8a',
-              borderRadius: 5
-            },
-            {
-              label: 'Achieved (Unit ID Match)',
-              data: divData.map(r => r.achieved),
-              backgroundColor: '#10b981',
-              borderRadius: 5
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'top', labels: { font: { family: 'Inter', weight: 'bold', size: 11 } } }
-          },
-          scales: {
-            y: { beginAtZero: true, grid: { color: '#e2e8f0' } },
-            x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } }
-          }
-        }
-      });
-    }
-
-    function renderDashboard() {
-      const showLatest = document.getElementById('showLastDateCheckbox').checked;
-      const showPrev = document.getElementById('showPrevDateCheckbox').checked;
-      const divData = computeDivisionData();
-
-      const totalTarget = divData.reduce((s, r) => s + r.target, 0);
-      const totalAchieved = divData.reduce((s, r) => s + r.achieved, 0);
-      const totalPending = Math.max(0, totalTarget - totalAchieved);
-      const totalPct = totalTarget > 0 ? (totalAchieved / totalTarget) * 100 : 0;
-      const totalLatest = divData.reduce((s, r) => s + r.latestCount, 0);
-      const totalPrev = divData.reduce((s, r) => s + r.prevCount, 0);
-
-      // Update KPI Cards
-      document.getElementById('kpiTarget').textContent = totalTarget.toLocaleString();
-      document.getElementById('kpiAchieved').textContent = totalAchieved.toLocaleString();
-      document.getElementById('kpiPending').textContent = totalPending.toLocaleString();
-      document.getElementById('kpiPercent').textContent = `${totalPct.toFixed(1)}%`;
-      document.getElementById('kpiBar').style.width = `${Math.min(100, totalPct)}%`;
-
-      const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-      document.getElementById('reportTimestamp').textContent = `Updated: ${nowStr}`;
-      document.getElementById('footerTimestamp').textContent = `Last updated: ${nowStr}`;
-
-      const regionLabel = state.activeRegion === 'ALL' ? 'All Regions (MP Circle)' : `${state.activeRegion} Region`;
-      const monthLabel = state.activeMonth === 'ALL' ? 'All Months' : formatMonthLabel(state.activeMonth);
-
-      const viewTitleMap = {
-        division: 'Division-wise Consolidated Report',
-        phase: 'Phase-wise Report (Phase 1, 2, 3, 4 Target & Achievement)',
-        month: 'Month-wise Achievement Analysis'
-      };
-      document.getElementById('reportHeading').textContent = viewTitleMap[state.activeView];
-      document.getElementById('reportSubheading').textContent = `${regionLabel}  |  Period: ${monthLabel}  |  Unit ID Matched with Sheet 1`;
+    function render() {
+      let rows = computeDivisionStats();
+      updateKPIs(rows);
 
       const thead = document.getElementById('reportTableHead');
       const tbody = document.getElementById('reportTableBody');
       const tfoot = document.getElementById('reportTableFoot');
 
-      if (state.activeView === 'division') {
+      // Standard Multi-Header (Division Wise / PMG Reports / Bottom 15)
+      if (['division', 'pmg3', 'pmg2', 'bottom15'].includes(state.activeView)) {
+        if (state.activeView === 'bottom15') {
+          rows = [...rows].sort((a, b) => a.pct - b.pct).slice(0, 15);
+        }
+
         thead.innerHTML = `
-          <tr class="bg-navy-900 text-white">
-            <th class="px-3 py-2.5 border border-slate-700 w-10">S.No</th>
-            <th class="px-3 py-2.5 border border-slate-700">Region</th>
-            <th class="px-3 py-2.5 border border-slate-700">Division</th>
-            <th class="px-3 py-2.5 border border-slate-700 text-right">Target</th>
-            <th class="px-3 py-2.5 border border-slate-700 text-right">Achieved</th>
-            <th class="px-3 py-2.5 border border-slate-700 text-right">Pendency</th>
-            <th class="px-3 py-2.5 border border-slate-700 min-w-[140px]">% Achievement</th>
-            ${showLatest ? `<th class="px-3 py-2.5 border border-slate-700 text-center">Latest Date<br><span class="text-[10px] font-normal text-slate-300">${state.latestDate}</span></th>` : ''}
-            ${showPrev ? `<th class="px-3 py-2.5 border border-slate-700 text-center">Previous Date<br><span class="text-[10px] font-normal text-slate-300">${state.prevDate}</span></th>` : ''}
+          <tr class="font-extrabold text-slate-900 text-[11px]">
+            <th rowspan="2" class="px-2 py-2 bg-[#c7d7f0] w-10">S.No.</th>
+            <th rowspan="2" class="px-3 py-2 bg-[#c7d7f0] min-w-[110px]">Name<br>of<br>Division</th>
+            <th rowspan="2" class="px-3 py-2 bg-[#c7d7f0] min-w-[85px]">Region</th>
+            <th colspan="3" class="px-2 py-1.5 bg-[#dbeafe]">1st Phase</th>
+            <th colspan="3" class="px-2 py-1.5 bg-[#dcfce7]">2nd Phase</th>
+            <th colspan="3" class="px-2 py-1.5 bg-[#ffedd5]">3rd Phase</th>
+            <th colspan="3" class="px-2 py-1.5 bg-[#ede9fe]">4th Phase</th>
+            <th colspan="5" class="px-2 py-1.5 bg-[#fef3c7]">Overall Summary</th>
+            <th rowspan="2" class="px-2.5 py-2 bg-[#bbf7d0] min-w-[90px]">%<br>Inspected<br>Overall</th>
+          </tr>
+          <tr class="font-bold text-slate-900 text-[11px]">
+            <th class="px-2 py-1.5 bg-[#dbeafe]">Alloted</th>
+            <th class="px-2 py-1.5 bg-[#dbeafe]">Inspected</th>
+            <th class="px-2 py-1.5 bg-[#dbeafe]">Pending</th>
+            <th class="px-2 py-1.5 bg-[#dcfce7]">Alloted</th>
+            <th class="px-2 py-1.5 bg-[#dcfce7]">Inspected</th>
+            <th class="px-2 py-1.5 bg-[#dcfce7]">Pending</th>
+            <th class="px-2 py-1.5 bg-[#ffedd5]">Alloted</th>
+            <th class="px-2 py-1.5 bg-[#ffedd5]">Inspected</th>
+            <th class="px-2 py-1.5 bg-[#ffedd5]">Pending</th>
+            <th class="px-2 py-1.5 bg-[#ede9fe]">Alloted</th>
+            <th class="px-2 py-1.5 bg-[#ede9fe]">Inspected</th>
+            <th class="px-2 py-1.5 bg-[#ede9fe]">Pending</th>
+            <th class="px-2 py-1.5 bg-[#fef3c7]">Total<br>Alloted</th>
+            <th class="px-2 py-1.5 bg-[#fef3c7]">Total<br>Inspected</th>
+            <th class="px-2 py-1.5 bg-[#fef3c7]">Pending<br>(1st+2nd+3rd)</th>
+            <th class="px-2 py-1.5 bg-[#fef3c7]">Pending<br>in 4th</th>
+            <th class="px-2 py-1.5 bg-[#fca5a5] text-rose-950">Total<br>Pending</th>
           </tr>
         `;
-        tbody.innerHTML = divData.map((r, i) => `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="px-3 py-2 border border-slate-200 text-slate-500">${i + 1}</td>
-            <td class="px-3 py-2 border border-slate-200 text-slate-600 font-medium">${r.region}</td>
-            <td class="px-3 py-2 border border-slate-200 font-bold text-navy-900">${r.division}</td>
-            <td class="px-3 py-2 border border-slate-200 text-right font-semibold">${r.target}</td>
-            <td class="px-3 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.achieved}</td>
-            <td class="px-3 py-2 border border-slate-200 text-right font-bold text-rose-600">${r.pending}</td>
-            <td class="px-3 py-2 border border-slate-200">
-              <div class="flex items-center gap-2">
-                <div class="flex-1 bg-slate-200 h-2 rounded-full overflow-hidden">
-                  <div class="${getBarColorClass(r.pct)} h-2 rounded-full" style="width:${Math.min(100, r.pct)}%"></div>
-                </div>
-                <span class="px-1.5 py-0.5 rounded border text-[11px] font-bold ${getPctBadgeClass(r.pct)}">${r.pct.toFixed(1)}%</span>
-              </div>
-            </td>
-            ${showLatest ? `<td class="px-3 py-2 border border-slate-200 text-center font-bold text-sky-700">${r.latestCount}</td>` : ''}
-            ${showPrev ? `<td class="px-3 py-2 border border-slate-200 text-center font-semibold text-slate-700">${r.prevCount}</td>` : ''}
+
+        if (!state.hasUploadedFile) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="21" class="py-6 text-slate-500 font-semibold text-xs bg-white">
+                Please upload PMEGP inspected excel file.
+              </td>
+            </tr>
+          `;
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => `
+          <tr class="hover:bg-slate-50 text-[11px] font-medium">
+            <td class="px-2 py-1.5 text-slate-600">${idx + 1}</td>
+            <td class="px-3 py-1.5 text-left font-bold text-slate-900">${r.division}</td>
+            <td class="px-2 py-1.5 text-slate-700">${r.region}</td>
+            <td class="px-2 py-1.5 bg-blue-50/40">${r.p1.a}</td>
+            <td class="px-2 py-1.5 bg-blue-50/40 font-bold text-emerald-700">${r.p1.i}</td>
+            <td class="px-2 py-1.5 bg-blue-50/40 font-bold text-rose-600">${r.p1.p}</td>
+            <td class="px-2 py-1.5 bg-green-50/40">${r.p2.a}</td>
+            <td class="px-2 py-1.5 bg-green-50/40 font-bold text-emerald-700">${r.p2.i}</td>
+            <td class="px-2 py-1.5 bg-green-50/40 font-bold text-rose-600">${r.p2.p}</td>
+            <td class="px-2 py-1.5 bg-orange-50/40">${r.p3.a}</td>
+            <td class="px-2 py-1.5 bg-orange-50/40 font-bold text-emerald-700">${r.p3.i}</td>
+            <td class="px-2 py-1.5 bg-orange-50/40 font-bold text-rose-600">${r.p3.p}</td>
+            <td class="px-2 py-1.5 bg-purple-50/40">${r.p4.a}</td>
+            <td class="px-2 py-1.5 bg-purple-50/40 font-bold text-emerald-700">${r.p4.i}</td>
+            <td class="px-2 py-1.5 bg-purple-50/40 font-bold text-rose-600">${r.p4.p}</td>
+            <td class="px-2 py-1.5 bg-amber-50/50 font-bold">${r.totalA}</td>
+            <td class="px-2 py-1.5 bg-amber-50/50 font-bold text-emerald-700">${r.totalI}</td>
+            <td class="px-2 py-1.5 bg-amber-50/50 font-bold text-rose-600">${r.pend123}</td>
+            <td class="px-2 py-1.5 bg-amber-50/50 font-bold text-rose-600">${r.pend4}</td>
+            <td class="px-2 py-1.5 bg-rose-100/70 font-extrabold text-rose-700">${r.totalP}</td>
+            <td class="px-2 py-1.5 bg-emerald-50 font-extrabold text-emerald-800">${r.pct.toFixed(1)}%</td>
           </tr>
         `).join('');
-        tfoot.innerHTML = `
-          <tr>
-            <td colspan="3" class="px-3 py-2.5 border border-slate-300">GRAND TOTAL (${divData.length} Divisions)</td>
-            <td class="px-3 py-2.5 border border-slate-300 text-right">${totalTarget}</td>
-            <td class="px-3 py-2.5 border border-slate-300 text-right text-emerald-700">${totalAchieved}</td>
-            <td class="px-3 py-2.5 border border-slate-300 text-right text-rose-700">${totalPending}</td>
-            <td class="px-3 py-2.5 border border-slate-300 text-right">${totalPct.toFixed(1)}%</td>
-            ${showLatest ? `<td class="px-3 py-2.5 border border-slate-300 text-center text-sky-700">${totalLatest}</td>` : ''}
-            ${showPrev ? `<td class="px-3 py-2.5 border border-slate-300 text-center text-slate-700">${totalPrev}</td>` : ''}
-          </tr>
-        `;
-      } else if (state.activeView === 'phase') {
-        thead.innerHTML = `
-          <tr class="bg-navy-900 text-white">
-            <th rowspan="2" class="px-2.5 py-2 border border-slate-700">S.No</th>
-            <th rowspan="2" class="px-2.5 py-2 border border-slate-700">Division</th>
-            <th colspan="2" class="px-2 py-1.5 border border-slate-700 text-center bg-blue-900">Phase 1</th>
-            <th colspan="2" class="px-2 py-1.5 border border-slate-700 text-center bg-indigo-900">Phase 2</th>
-            <th colspan="2" class="px-2 py-1.5 border border-slate-700 text-center bg-purple-900">Phase 3</th>
-            <th colspan="2" class="px-2 py-1.5 border border-slate-700 text-center bg-teal-900">Phase 4</th>
-            <th colspan="2" class="px-2 py-1.5 border border-slate-700 text-center bg-slate-800">Total</th>
-          </tr>
-          <tr class="bg-slate-800 text-white text-[10px]">
-            <th class="px-2 py-1 border border-slate-700 text-right">Target</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Ach.</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Target</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Ach.</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Target</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Ach.</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Target</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Ach.</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Target</th>
-            <th class="px-2 py-1 border border-slate-700 text-right">Ach.</th>
-          </tr>
-        `;
-        const totals = { '1': { t: 0, a: 0 }, '2': { t: 0, a: 0 }, '3': { t: 0, a: 0 }, '4': { t: 0, a: 0 } };
-        tbody.innerHTML = divData.map((r, i) => {
-          ['1', '2', '3', '4'].forEach(p => { totals[p].t += r.phases[p].t; totals[p].a += r.phases[p].a; });
-          return `
-            <tr class="hover:bg-slate-50 transition">
-              <td class="px-2.5 py-2 border border-slate-200 text-slate-500">${i + 1}</td>
-              <td class="px-2.5 py-2 border border-slate-200 font-bold text-navy-900">${r.division}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right">${r.phases['1'].t}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.phases['1'].a}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right">${r.phases['2'].t}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.phases['2'].a}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right">${r.phases['3'].t}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.phases['3'].a}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right">${r.phases['4'].t}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.phases['4'].a}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-bold">${r.target}</td>
-              <td class="px-2 py-2 border border-slate-200 text-right font-extrabold text-emerald-700">${r.achieved}</td>
-            </tr>
-          `;
-        }).join('');
-        tfoot.innerHTML = `
-          <tr>
-            <td colspan="2" class="px-2.5 py-2.5 border border-slate-300">TOTAL</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right">${totals['1'].t}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right text-emerald-700">${totals['1'].a}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right">${totals['2'].t}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right text-emerald-700">${totals['2'].a}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right">${totals['3'].t}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right text-emerald-700">${totals['3'].a}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right">${totals['4'].t}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right text-emerald-700">${totals['4'].a}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right">${totalTarget}</td>
-            <td class="px-2 py-2.5 border border-slate-300 text-right text-emerald-700">${totalAchieved}</td>
-          </tr>
-        `;
-      } else {
-        // Month-wise View
-        const months = getAllMonthsList(divData);
-        const monthTotals = {};
-        months.forEach(m => { monthTotals[m] = 0; });
 
-        thead.innerHTML = `
-          <tr class="bg-navy-900 text-white">
-            <th class="px-3 py-2.5 border border-slate-700 w-10">S.No</th>
-            <th class="px-3 py-2.5 border border-slate-700">Division</th>
-            <th class="px-3 py-2.5 border border-slate-700 text-right">Target</th>
-            ${months.map(m => `<th class="px-3 py-2.5 border border-slate-700 text-center">${formatMonthLabel(m)}</th>`).join('')}
-            <th class="px-3 py-2.5 border border-slate-700 text-right">Total Ach.</th>
-          </tr>
-        `;
-        tbody.innerHTML = divData.map((r, i) => {
-          months.forEach(m => { monthTotals[m] += (r.months[m] || 0); });
-          return `
-            <tr class="hover:bg-slate-50 transition">
-              <td class="px-3 py-2 border border-slate-200 text-slate-500">${i + 1}</td>
-              <td class="px-3 py-2 border border-slate-200 font-bold text-navy-900">${r.division}</td>
-              <td class="px-3 py-2 border border-slate-200 text-right font-semibold">${r.target}</td>
-              ${months.map(m => `<td class="px-3 py-2 border border-slate-200 text-center font-medium text-sky-700">${r.months[m] || 0}</td>`).join('')}
-              <td class="px-3 py-2 border border-slate-200 text-right font-bold text-emerald-700">${r.achieved}</td>
-            </tr>
-          `;
-        }).join('');
+        const sum = (fn) => rows.reduce((s, r) => s + fn(r), 0);
+        const totA = sum(r => r.totalA);
+        const totI = sum(r => r.totalI);
+        const overallPct = totA > 0 ? ((totI / totA) * 100).toFixed(1) : '0.0';
+
         tfoot.innerHTML = `
-          <tr>
-            <td colspan="2" class="px-3 py-2.5 border border-slate-300">GRAND TOTAL</td>
-            <td class="px-3 py-2.5 border border-slate-300 text-right">${totalTarget}</td>
-            ${months.map(m => `<td class="px-3 py-2.5 border border-slate-300 text-center text-sky-700">${monthTotals[m]}</td>`).join('')}
-            <td class="px-3 py-2.5 border border-slate-300 text-right text-emerald-700">${totalAchieved}</td>
+          <tr class="bg-slate-200 font-extrabold text-slate-900 text-[11px]">
+            <td colspan="3" class="px-3 py-2 text-left">GRAND TOTAL</td>
+            <td class="px-2 py-2">${sum(r => r.p1.a)}</td>
+            <td class="px-2 py-2 text-emerald-800">${sum(r => r.p1.i)}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.p1.p)}</td>
+            <td class="px-2 py-2">${sum(r => r.p2.a)}</td>
+            <td class="px-2 py-2 text-emerald-800">${sum(r => r.p2.i)}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.p2.p)}</td>
+            <td class="px-2 py-2">${sum(r => r.p3.a)}</td>
+            <td class="px-2 py-2 text-emerald-800">${sum(r => r.p3.i)}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.p3.p)}</td>
+            <td class="px-2 py-2">${sum(r => r.p4.a)}</td>
+            <td class="px-2 py-2 text-emerald-800">${sum(r => r.p4.i)}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.p4.p)}</td>
+            <td class="px-2 py-2">${totA}</td>
+            <td class="px-2 py-2 text-emerald-800">${totI}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.pend123)}</td>
+            <td class="px-2 py-2 text-rose-700">${sum(r => r.pend4)}</td>
+            <td class="px-2 py-2 bg-rose-200 text-rose-900">${sum(r => r.totalP)}</td>
+            <td class="px-2 py-2 bg-emerald-200 text-emerald-900">${overallPct}%</td>
           </tr>
         `;
+      } else if (state.activeView === 'inspBy') {
+        const list = computeInspectorStats();
+        thead.innerHTML = `<tr class="bg-[#c7d7f0] font-extrabold text-slate-900"><th class="px-3 py-2 w-14">S.No.</th><th class="px-3 py-2 text-left">Inspected By</th><th class="px-3 py-2 text-right">Inspected Units Count</th></tr>`;
+        tbody.innerHTML = !state.hasUploadedFile
+          ? `<tr><td colspan="3" class="py-6 text-slate-500 font-semibold">Please upload PMEGP inspected excel file.</td></tr>`
+          : list.map((x, i) => `<tr><td class="px-3 py-1.5">${i + 1}</td><td class="px-3 py-1.5 text-left font-bold">${x.name}</td><td class="px-3 py-1.5 text-right font-extrabold text-emerald-700">${x.count}</td></tr>`).join('');
+        tfoot.innerHTML = '';
+      } else if (state.activeView === 'month') {
+        const list = computeMonthStats();
+        thead.innerHTML = `<tr class="bg-[#c7d7f0] font-extrabold text-slate-900"><th class="px-3 py-2 w-14">S.No.</th><th class="px-3 py-2 text-left">Month (YYYY-MM)</th><th class="px-3 py-2 text-right">Inspected Units Count</th></tr>`;
+        tbody.innerHTML = !state.hasUploadedFile
+          ? `<tr><td colspan="3" class="py-6 text-slate-500 font-semibold">Please upload PMEGP inspected excel file.</td></tr>`
+          : list.map((x, i) => `<tr><td class="px-3 py-1.5">${i + 1}</td><td class="px-3 py-1.5 text-left font-bold">${x.month}</td><td class="px-3 py-1.5 text-right font-extrabold text-purple-800">${x.count}</td></tr>`).join('');
+        tfoot.innerHTML = '';
       }
-
-      renderChart(divData);
     }
 
     // =========================================================================
-    // 5. EXPORT FUNCTIONS (PDF, Excel, JPG)
+    // 5. EXPORTS (EXCEL & PDF)
     // =========================================================================
     function getExportRows() {
-      const divData = computeDivisionData();
-      if (state.activeView === 'phase') {
-        return divData.map((r, i) => ({
-          'S.No': i + 1,
-          'Division': r.division,
-          'P1 Target': r.phases['1'].t, 'P1 Achieved': r.phases['1'].a,
-          'P2 Target': r.phases['2'].t, 'P2 Achieved': r.phases['2'].a,
-          'P3 Target': r.phases['3'].t, 'P3 Achieved': r.phases['3'].a,
-          'P4 Target': r.phases['4'].t, 'P4 Achieved': r.phases['4'].a,
-          'Total Target': r.target, 'Total Achieved': r.achieved
-        }));
-      }
-      if (state.activeView === 'month') {
-        const months = getAllMonthsList(divData);
-        return divData.map((r, i) => {
-          const obj = { 'S.No': i + 1, 'Division': r.division, 'Target': r.target };
-          months.forEach(m => { obj[formatMonthLabel(m)] = r.months[m] || 0; });
-          obj['Total Achieved'] = r.achieved;
-          return obj;
-        });
-      }
-      const showLatest = document.getElementById('showLastDateCheckbox').checked;
-      const showPrev = document.getElementById('showPrevDateCheckbox').checked;
-      return divData.map((r, i) => {
-        const obj = {
-          'S.No': i + 1,
-          'Region': r.region,
-          'Division': r.division,
-          'Target': r.target,
-          'Achieved': r.achieved,
-          'Pendency': r.pending,
-          '% Achievement': `${r.pct.toFixed(1)}%`
-        };
-        if (showLatest) obj[`Latest (${state.latestDate})`] = r.latestCount;
-        if (showPrev) obj[`Previous (${state.prevDate})`] = r.prevCount;
-        return obj;
-      });
+      const rows = computeDivisionStats();
+      return rows.map((r, i) => ({
+        'S.No.': i + 1,
+        'Name of Division': r.division,
+        'Region': r.region,
+        'P1 Alloted': r.p1.a, 'P1 Inspected': r.p1.i, 'P1 Pending': r.p1.p,
+        'P2 Alloted': r.p2.a, 'P2 Inspected': r.p2.i, 'P2 Pending': r.p2.p,
+        'P3 Alloted': r.p3.a, 'P3 Inspected': r.p3.i, 'P3 Pending': r.p3.p,
+        'P4 Alloted': r.p4.a, 'P4 Inspected': r.p4.i, 'P4 Pending': r.p4.p,
+        'Total Alloted': r.totalA, 'Total Inspected': r.totalI,
+        'Pending (1st+2nd+3rd)': r.pend123, 'Pending in 4th': r.pend4,
+        'Total Pending': r.totalP, '% Inspected Overall': `${r.pct.toFixed(1)}%`
+      }));
     }
 
     function exportExcel() {
-      const rows = getExportRows();
+      if (!state.hasUploadedFile) return showToast('Please upload QC Summary Excel first.', 'error');
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'PMEGP_Report');
-      XLSX.writeFile(wb, `MP_Circle_PMEGP_${state.activeRegion}_${state.activeView}.xlsx`);
-      showToast('Excel report downloaded!', 'success');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getExportRows()), 'PMEGP_Phase_Report');
+      XLSX.writeFile(wb, `PMEGP_Division_Phase_Report.xlsx`);
+      showToast('Excel downloaded!', 'success');
     }
 
     function exportPDF() {
+      if (!state.hasUploadedFile) return showToast('Please upload QC Summary Excel first.', 'error');
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF('l', 'mm', 'a4');
-      doc.setFontSize(13);
-      doc.text(`MP Circle PMEGP Monitoring Report — ${state.activeRegion === 'ALL' ? 'All Regions' : state.activeRegion + ' Region'}`, 14, 14);
-      doc.setFontSize(9);
-      doc.text(`View: ${state.activeView.toUpperCase()} | Generated: ${getLocalDateStr(0)}`, 14, 20);
-
-      const rows = getExportRows();
-      const headers = Object.keys(rows[0] || {});
-      const body = rows.map(r => headers.map(h => r[h]));
-      doc.autoTable({ startY: 25, head: [headers], body, styles: { fontSize: 7.5 }, headStyles: { fillColor: [15, 34, 77] } });
-      doc.save(`MP_Circle_PMEGP_${state.activeRegion}_${state.activeView}.pdf`);
-      showToast('PDF report downloaded!', 'success');
-    }
-
-    async function exportJPG() {
-      const target = document.getElementById('exportableReportArea');
-      const canvas = await html2canvas(target, { scale: 2, backgroundColor: '#f1f5f9' });
-      const link = document.createElement('a');
-      link.download = `MP_Circle_PMEGP_${state.activeRegion}_${state.activeView}.jpg`;
-      link.href = canvas.toDataURL('image/jpeg', 0.92);
-      link.click();
-      showToast('JPG report downloaded!', 'success');
+      const doc = new jsPDF('l', 'mm', 'a3');
+      doc.setFontSize(14);
+      doc.text('PMEGP Division-Wise Phase Target, Pending & % Inspected Report', 14, 14);
+      const data = getExportRows();
+      const headers = Object.keys(data[0] || {});
+      const body = data.map(r => headers.map(h => r[h]));
+      doc.autoTable({ startY: 20, head: [headers], body, styles: { fontSize: 7 }, headStyles: { fillColor: [59, 7, 100] } });
+      doc.save('PMEGP_Division_Phase_Report.pdf');
+      showToast('PDF downloaded!', 'success');
     }
 
     // =========================================================================
     // 6. EVENT LISTENERS & INIT
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      // Region Filter Buttons
-      document.querySelectorAll('.region-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.region-btn').forEach(b => {
-            b.className = 'region-btn px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition';
-          });
-          btn.className = 'region-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold border border-navy-700 bg-navy-700 text-white transition';
-          state.activeRegion = btn.dataset.region;
-          renderDashboard();
-        });
-      });
+      populateDivisionDropdown();
+      render();
 
-      // View Switch Buttons
-      document.querySelectorAll('.view-btn').forEach(btn => {
+      // View Tabs
+      document.querySelectorAll('.report-tab').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.report-tab').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           state.activeView = btn.dataset.view;
-          renderDashboard();
+          render();
         });
       });
 
-      // QC Summary Excel Upload (Matches Unit Id against Sheet 1 Unit ID)
-      document.getElementById('qcFileInput').addEventListener('change', async e => {
+      // Filters
+      document.getElementById('filterRegion').addEventListener('change', e => {
+        state.filterRegion = e.target.value;
+        populateDivisionDropdown();
+        render();
+      });
+      document.getElementById('filterDivision').addEventListener('change', e => {
+        state.filterDivision = e.target.value;
+        render();
+      });
+      document.getElementById('filterSehore').addEventListener('change', e => {
+        state.filterSehore = e.target.value;
+        render();
+      });
+      document.getElementById('hideZeroCheckbox').addEventListener('change', e => {
+        state.hideZero = e.target.checked;
+        render();
+      });
+
+      // File Upload (QC Summary*.xlsx / .csv)
+      document.getElementById('qcFileInput').addEventListener('change', e => {
         const file = e.target.files[0];
         if (!file) return;
-        try {
-          const rows = await readFileAsObjects(file);
-          if (!rows.length) throw new Error('Empty file');
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            if (!rows.length) throw new Error('Empty file');
 
-          const headers = Object.keys(rows[0] || {});
-          const uidKey = headers.find(h => normalizeText(h).includes('unit id')) || headers[0];
-          const dateKey = headers.find(h => normalizeText(h).includes('inspected date') || normalizeText(h).includes('date'));
+            const headers = Object.keys(rows[0] || {});
+            const uidKey = headers.find(h => norm(h).includes('unit id')) || headers[0];
+            const inspKey = headers.find(h => norm(h).includes('insp by') || norm(h).includes('inspector'));
+            const dateKey = headers.find(h => norm(h).includes('inspected date') || norm(h).includes('date'));
 
-          const newMap = new Map();
-          rows.forEach(r => {
-            const rawUid = String(r[uidKey] || '').trim();
-            if (!rawUid) return;
-            const dt = dateKey ? formatDisplayDate(r[dateKey]) : '-';
-            newMap.set(rawUid.toUpperCase(), { unitId: rawUid, inspectedDate: dt });
-          });
+            const map = new Map();
+            rows.forEach(r => {
+              const rawUid = String(r[uidKey] || '').trim();
+              if (!rawUid) return;
+              const dt = dateKey ? formatDisplayDate(r[dateKey]) : '';
+              map.set(rawUid.toUpperCase(), {
+                unitId: rawUid,
+                inspBy: inspKey ? String(r[inspKey] || '').trim() : 'Unknown',
+                inspectedDate: dt,
+                monthKey: dt && dt.length >= 7 ? dt.substring(0, 7) : ''
+              });
+            });
 
-          state.qcUnitMap = newMap;
-      // Copy Google Sheets VLOOKUP Formula for Sheet 1 Column K
-      const copyFormulaBtn = document.getElementById('copyFormulaBtn');
-      if (copyFormulaBtn) {
-        copyFormulaBtn.addEventListener('click', () => {
-          const formula = '=IFERROR(VLOOKUP(A2, \'Sheet2\'!A:B, 2, FALSE), "")';
-          const tempInput = document.createElement('textarea');
-          tempInput.value = formula;
-          document.body.appendChild(tempInput);
-          tempInput.select();
-          document.execCommand('copy');
-          document.body.removeChild(tempInput);
-          showToast('VLOOKUP formula copied! Paste in Sheet 1 Column K (K2).', 'success');
-        });
-      }
-
-      // Reset Demo Data
-      document.getElementById('resetSampleBtn').addEventListener('click', () => {
-        const fresh = buildSampleData();
-        state.targetRows = fresh.targetRows;
-        state.qcUnitMap = fresh.qcUnitMap;
-        state.activeRegion = 'ALL';
-        state.activeView = 'division';
-        state.activeMonth = 'ALL';
-        state.isCustomQC = false;
-        updateDatesAndMonthsFromQC();
-        document.getElementById('qcFileInfo').innerHTML = 'Upload QC Summary Excel to match <strong>Unit ID</strong> with Sheet 1 &amp; generate live report.';
-        const badge = document.getElementById('statusBadge');
-        badge.innerHTML = '<i class="fa-solid fa-circle text-[7px]"></i> Sample Demo Active';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300';
-        renderDashboard();
-        showToast('Sample demo dataset restored.', 'info');
+            state.qcUnitMap = map;
+            state.hasUploadedFile = true;
+            document.getElementById('clearUploadBtn').classList.remove('hidden');
+            render();
+            showToast(`Uploaded "${file.name}" — ${map.size.toLocaleString()} Unit IDs matched against Master!`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Error reading Excel/CSV file.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
       });
 
-      // Checkboxes, Month Filter & Exports
-      document.getElementById('showLastDateCheckbox').addEventListener('change', renderDashboard);
-      document.getElementById('showPrevDateCheckbox').addEventListener('change', renderDashboard);
-      document.getElementById('monthFilterSelect').addEventListener('change', e => {
-        state.activeMonth = e.target.value;
-        renderDashboard();
+      document.getElementById('clearUploadBtn').addEventListener('click', () => {
+        state.qcUnitMap.clear();
+        state.hasUploadedFile = false;
+        document.getElementById('qcFileInput').value = '';
+        document.getElementById('clearUploadBtn').classList.add('hidden');
+        render();
+        showToast('Uploaded file cleared.', 'info');
       });
-      document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+
       document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
-      document.getElementById('exportJpgBtn').addEventListener('click', exportJPG);
+      document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
 
-      // Initial render
-      updateDatesAndMonthsFromQC();
-      renderDashboard();
-
-      // Silently auto-load Google Sheet 1 in the background
-      if (DEFAULT_SHEET1_CSV_URL) {
-        fetch(DEFAULT_SHEET1_CSV_URL)
-          .then(res => (res.ok ? res.text() : Promise.reject(res.status)))
-          .then(text => parseSheet1CSV(text))
-          .catch(() => {
-            // Silently keep fallback dataset if offline or blocked by CORS
-          });
-      }
+      // Silently fetch Google Sheet 1 Master File in background
+      fetch(MASTER_SHEET1_CSV_URL)
+        .then(r => (r.ok ? r.text() : Promise.reject(r.status)))
+        .then(text => parseMasterCSV(text))
+        .catch(() => updateMasterPill(0, false));
     });
   </script>
 </body>
