@@ -248,7 +248,7 @@
     // =========================================================================
     // 1. MASTER GOOGLE SHEET 1 & DISTRICT/DIVISION/REGION MAPPING
     // =========================================================================
-    const MASTER_SHEET1_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ1VEZne_IV_KBN1QrDnbim3sB_kSKGyfe6uhrAZIEzR9TRpFg-3HtAXrzsjemHSPbj51BP5-KTD9wS/pub?gid=822402513&single=true&output=csv';
+    const MASTER_SHEET1_CSV_URL = 'https://docs.google.com/spreadsheets/d/1GNszfLa8SGOx6pr8hAVz-QBakZwBRSnIZNMMYAji6vo/export?format=csv&gid=1550468671';
 
     const REGION_DIVISIONS = {
       'Indore': ['Indore', 'Dewas', 'Dhar', 'Khandwa', 'Khargone', 'Mandsaur', 'Ratlam', 'Ujjain'],
@@ -429,20 +429,21 @@
       const distIdx = findIdx(['name of district', 'district']);
       const phaseIdx = findIdx(['phase']);
 
-      // Smart fallback: if uidIdx wasn't found or has very few unique values
-      // (e.g., Column A is Division/District with only ~57 unique values),
-      // pick the column with the most unique non-empty values.
       const colCount = rows[headerRowIdx].length || 1;
       const countUnique = (idx) => {
         const s = new Set();
-        for (let r = headerRowIdx + 1; r < Math.min(rows.length, headerRowIdx + 5000); r++) {
+        for (let r = headerRowIdx + 1; r < Math.min(rows.length, headerRowIdx + 10000); r++) {
           const v = String((rows[r] && rows[r][idx]) || '').trim();
           if (v) s.add(v.toUpperCase());
         }
         return s.size;
       };
 
-      if (uidIdx === -1 || (rows.length > 500 && countUnique(uidIdx) < 200)) {
+      // Prioritize Column C (index 2) if it has the Unit IDs
+      if (colCount > 2 && countUnique(2) > 500) {
+        uidIdx = 2;
+      } else if (uidIdx === -1 || (rows.length > 500 && countUnique(uidIdx) < 200)) {
+        // Smart fallback: pick the column with the most unique non-empty values
         let bestIdx = 0;
         let bestUnique = -1;
         for (let c = 0; c < colCount; c++) {
@@ -510,14 +511,16 @@
 
       state.masterRows = parsed;
       state.masterLoaded = true;
-      updateMasterPill(parsed.length, true);
+      const detectedHeader = rows[headerRowIdx][uidIdx] || `Col ${uidIdx + 1}`;
+      updateMasterPill(parsed.length, true, `Rows: ${rows.length - headerRowIdx - 1}, Cols: ${colCount}, Using: "${detectedHeader}"`);
       render();
     }
 
-    function updateMasterPill(count, ok) {
+    function updateMasterPill(count, ok, info = '') {
       const pill = document.getElementById('masterStatusPill');
       if (ok) {
-        pill.innerHTML = `<i class="fa-solid fa-square-check text-emerald-600 text-sm"></i><span>Master Loaded (${count} Units)</span>`;
+        pill.title = info;
+        pill.innerHTML = `<i class="fa-solid fa-square-check text-emerald-600 text-sm"></i><span>Master Loaded (${count} Units)</span>${info ? `<span class="text-[10px] font-semibold text-purple-700 ml-1">(${info})</span>` : ''}`;
         pill.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 border border-purple-300 text-purple-900 text-xs font-extrabold shadow-sm';
       } else {
         pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm"></i><span>Master Sheet Offline</span>`;
